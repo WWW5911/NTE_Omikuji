@@ -12,7 +12,8 @@
 
         <ApplicationTitle>NTE Omikuji</ApplicationTitle>
         <ApplicationId>net.nteomikuji.app</ApplicationId>
-        <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+        <!-- MAUI takes only x.y.z here, so a pre-release suffix such as -pre is left out. -->
+        <ApplicationDisplayVersion>$([System.Text.RegularExpressions.Regex]::Replace('$(Version)', '-.*$', ''))</ApplicationDisplayVersion>
         <ApplicationVersion>1</ApplicationVersion>
 
         <!-- Unpackaged and self-contained, so no MSIX certificate or separate runtime install is needed. -->
