@@ -400,4 +400,4 @@ NTE Omikuji is an unofficial Windows app that reads your own Neverness to Everne
 - [nte-exporter](https://github.com/Golumpa/nte-exporter) 的 JSON
 - [NTE_Gacha_Exporter](https://github.com/Anong0u0/NTE_Gacha_Exporter) 的 `records.json` 和匯出的 JSON（不含 CSV）
 
-`records.json` 用它 1.2.4 版的真實檔案驗證過。匯出的 JSON，以及 1.2.5 版起才有的活動欄位 `lottery_id`，是照它的原始碼實作的，還沒有用真實檔案驗證。
+`records.json` 用它 1.2.4 版的真實檔案驗證過。1.2.5 版起的 `records.json`（`schema_version` 2，多了活動欄位 `lottery_id`）和匯出的 JSON（2.1 版），用它 1.2.9 版 release 的命令列程式從假封包產生的檔案測過。版本號不檢查，紀錄有 `record_type`、`time`、`item_id` 就會讀。它的 CSV 只有道具名稱、沒有道具 ID，所以不支援。

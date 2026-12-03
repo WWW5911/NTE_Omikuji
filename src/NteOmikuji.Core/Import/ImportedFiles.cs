@@ -33,6 +33,10 @@ public static class ImportedFiles
         if (extension == ".csv")
         {
             var table = CsvTable.Parse(CsvTable.DecodeText(bytes));
+            if (table.Has("lottery_id") && table.Has("banner_id") && table.Has("global_pull_no"))
+            {
+                throw new InvalidDataException("NTE_Gacha_Exporter 的 CSV 只有道具名稱、沒有道具 ID，請改匯入它的 records.json 或 JSON 匯出檔。");
+            }
             if (!table.Has("id") || (!table.Has("name") && RewardSchema.Locales(table).Count == 0))
             {
                 throw new InvalidDataException("CSV 需要 id 與名稱欄位，例如 name.en。");

@@ -12,13 +12,13 @@ public sealed record GachaExporterImport(IReadOnlyDictionary<HistoryKind, List<H
 /// <summary>
 /// Reads the records.json kept by NTE_Gacha_Exporter, and the JSON it exports. They store the same pulls with
 /// their own IDs and no timestamp bytes, so rows can only be matched to saved history by time. Boards name
-/// their event only from its version 1.2.5.
+/// their event only from its version 1.2.5. Version numbers are not checked: the exporter raises them without
+/// changing the fields read here, so a file is accepted when its records carry those fields.
 /// </summary>
 public static class GachaExporterRecords
 {
-    private const int SupportedSchema = 1;
     private const string PublicSchema = "nte-gacha-export";
-    private static readonly string[] SupportedPublicVersions = ["2.0", "2.1"];
+    private static readonly string[] RequiredFields = ["record_type", "time", "item_id"];
     private const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
     private const string PermanentEvent = "Lottery_Permanent";
     private const string PointsRewardLabel = "BPUI_LotteryResult_jidianzengli";
@@ -38,25 +38,24 @@ public static class GachaExporterRecords
 
     private static JsonElement RecordsOf(JsonElement root)
     {
+        JsonElement list;
         if (!IsPublicExport(root))
         {
-            if (!root.GetProperty("schema_version").TryGetInt32(out var version) || version != SupportedSchema)
-            {
-                throw new InvalidDataException($"不支援的 records.json 版本：{root.GetProperty("schema_version")}");
-            }
-            return root.GetProperty("records");
+            list = root.GetProperty("records");
         }
-        var exported = Text(root.GetProperty("info"), "schema_version");
-        if (!SupportedPublicVersions.Contains(exported))
-        {
-            throw new InvalidDataException($"不支援的 NTE_Gacha_Exporter 匯出版本：{exported}");
-        }
-        if (!root.TryGetProperty("nte", out var nte) || !nte.TryGetProperty("list", out var list) || list.ValueKind != JsonValueKind.Array)
+        else if (!root.TryGetProperty("nte", out var nte) || !nte.TryGetProperty("list", out list) || list.ValueKind != JsonValueKind.Array)
         {
             throw new InvalidDataException("NTE_Gacha_Exporter 匯出檔缺少 nte.list。");
         }
+        if (list.GetArrayLength() > 0 && !list.EnumerateArray().Any(HasRequiredFields))
+        {
+            throw new InvalidDataException($"NTE_Gacha_Exporter 紀錄缺少 {string.Join("、", RequiredFields)} 欄位，無法匯入。");
+        }
         return list;
     }
+
+    private static bool HasRequiredFields(JsonElement record) =>
+        record.ValueKind == JsonValueKind.Object && RequiredFields.All(field => record.TryGetProperty(field, out _));
 
     public static GachaExporterImport Read(JsonElement root)
     {

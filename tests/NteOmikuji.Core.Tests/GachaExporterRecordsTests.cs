@@ -94,9 +94,11 @@ public class GachaExporterRecordsTests
     }
 
     [Fact]
-    public void AnotherExportVersionIsRefused()
+    public void AnotherExportVersionIsReadByItsFields()
     {
-        Assert.Throws<InvalidDataException>(() => ImportedFiles.ReadGachaExporter(PublicFile("3.0", Record(0, OldTime, "x"))));
+        var read = ImportedFiles.ReadGachaExporter(PublicFile("3.0", Record(0, OldTime, "x")));
+
+        Assert.Single(read.Rows[HistoryKind.LimitedCharacter]);
     }
 
     [Fact]
@@ -151,11 +153,28 @@ public class GachaExporterRecordsTests
     }
 
     [Fact]
-    public void AnotherSchemaIsRefused()
+    public void ANewerSchemaIsReadByItsFields()
     {
-        var bytes = Encoding.UTF8.GetBytes(new JsonObject { ["schema_version"] = 2, ["records"] = new JsonArray() }.ToJsonString());
+        var bytes = Encoding.UTF8.GetBytes(new JsonObject { ["schema_version"] = 2, ["records"] = new JsonArray(Record(0, OldTime, "x")) }.ToJsonString());
+
+        Assert.Single(ImportedFiles.ReadGachaExporter(bytes).Rows[HistoryKind.LimitedCharacter]);
+    }
+
+    [Fact]
+    public void RecordsWithoutTheFieldsAreRefused()
+    {
+        var bytes = Encoding.UTF8.GetBytes(new JsonObject { ["schema_version"] = 2, ["records"] = new JsonArray(new JsonObject { ["when"] = OldTime }) }.ToJsonString());
 
         Assert.Throws<InvalidDataException>(() => ImportedFiles.ReadGachaExporter(bytes));
+    }
+
+    [Fact]
+    public void TheExportersCsvPointsToItsJson()
+    {
+        var csv = Encoding.UTF8.GetBytes("獲得時間,global_pull_no,卡池類型,卡池,道具名稱,數量,投擲點數,lottery_id,banner_id\n2026-11-30 05:23:25,1483,標準棋盤,世間奇遇,弧盤·危險遊戲,1,4,Lottery_Permanent,Lottery_Permanent\n");
+
+        var error = Assert.Throws<InvalidDataException>(() => ImportedFiles.Classify("default-history.csv", csv));
+        Assert.Contains("records.json", error.Message);
     }
 
     [Theory]
