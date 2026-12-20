@@ -1,10 +1,14 @@
 using System.Globalization;
 using NteOmikuji.Core.Analysis;
 using NteOmikuji.Core.Mapping;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Export;
 
-/// <summary>Writes history for spreadsheets, in the display language and without the account's UID.</summary>
+/// <summary>
+/// Writes history for spreadsheets, without the account's UID. Reward names follow the display
+/// language and other text the interface language; the headers stay fixed so formulas keep working.
+/// </summary>
 public static class HistoryCsv
 {
     private const char FormulaGuard = '\'';
@@ -42,14 +46,7 @@ public static class HistoryCsv
         return table.ToText();
     }
 
-    public static string PoolName(HistoryKind kind) => kind switch
-    {
-        HistoryKind.LimitedCharacter => "限定棋盤",
-        HistoryKind.Permanent => "常駐棋盤",
-        HistoryKind.ArcMiracleBox => "弧盤研募",
-        HistoryKind.MysteryBox => "盲盒",
-        _ => kind.ToString(),
-    };
+    public static string PoolName(HistoryKind kind) => Labels.Pool(kind);
 
     /// <summary>Reward text can be anything, and Excel runs a cell that starts like a formula when the file opens.</summary>
     internal static string Guard(string field) =>

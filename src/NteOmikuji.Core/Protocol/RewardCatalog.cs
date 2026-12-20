@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NteOmikuji.Core.Mapping;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Protocol;
 
@@ -100,11 +101,11 @@ public sealed class RewardCatalog
         var locales = RewardSchema.Locales(rewards);
         if (!rewards.Has("id"))
         {
-            throw new InvalidDataException($"{MappingStore.RewardsFile} 缺少 id 欄位。");
+            throw new InvalidDataException(UiText.Current["error.noIdColumn", MappingStore.RewardsFile]);
         }
         if (locales.Count == 0)
         {
-            throw new InvalidDataException($"{MappingStore.RewardsFile} 缺少 name 欄位，例如 name.en。");
+            throw new InvalidDataException(UiText.Current["error.noNameColumn", MappingStore.RewardsFile]);
         }
         Require(achievements, MappingStore.AchievementsFile, "id", "name");
 
@@ -121,12 +122,12 @@ public sealed class RewardCatalog
             var entry = RewardSchema.ToEntry(row, locales, out var validFocus);
             if (entry.Id.Length == 0)
             {
-                issues.Add($"{MappingStore.RewardsFile} 第 {row.Line} 行：缺少 id。");
+                issues.Add(UiText.Current["error.rowNoId", MappingStore.RewardsFile, row.Line]);
                 continue;
             }
             if (!validFocus)
             {
-                issues.Add($"{MappingStore.RewardsFile} 第 {row.Line} 行：無法辨識關注類別「{row.Get(RewardSchema.FocusColumn)}」，已改用預設值。");
+                issues.Add(UiText.Current["error.rowBadFocus", MappingStore.RewardsFile, row.Line, row.Get(RewardSchema.FocusColumn)]);
             }
             // A row with only an ID is a placeholder, so the reward still counts as unmapped.
             if (entry.Names.Count == 0 && entry.Rank.Length == 0 && entry.FocusOverride is null)
@@ -135,7 +136,7 @@ public sealed class RewardCatalog
             }
             if (catalog._rewards.ContainsKey(entry.Id))
             {
-                issues.Add($"{MappingStore.RewardsFile} 第 {row.Line} 行：{entry.Id} 重複，以這一行為準。");
+                issues.Add(UiText.Current["error.rowDuplicate", MappingStore.RewardsFile, row.Line, entry.Id]);
             }
             var type = entry.Type.Length > 0 ? entry.Type : InferType(entry.Id);
             catalog._rewards[entry.Id] = new RewardMeta(entry.Id, type, entry.Rank.Length > 0 ? entry.Rank : null,
@@ -156,7 +157,7 @@ public sealed class RewardCatalog
             }
             catch (FormatException exception)
             {
-                issues.Add($"{MappingStore.AchievementsFile} 第 {row.Line} 行：{exception.Message}");
+                issues.Add(UiText.Current["error.rowIssue", MappingStore.AchievementsFile, row.Line, exception.Message]);
             }
         }
         return catalog;
@@ -166,7 +167,7 @@ public sealed class RewardCatalog
     {
         foreach (var column in columns.Where(column => !table.Has(column)))
         {
-            throw new InvalidDataException($"{file} 缺少 {column} 欄位。");
+            throw new InvalidDataException(UiText.Current["error.missingColumn", file, column]);
         }
     }
 
@@ -179,7 +180,7 @@ public sealed class RewardCatalog
             var colon = part.LastIndexOf(':');
             if (colon <= 0)
             {
-                throw new FormatException($"獎勵「{part}」應為 物品:數量。");
+                throw new FormatException(UiText.Current["error.badReward", part]);
             }
             rewards.Add(new JsonObject
             {
@@ -194,7 +195,7 @@ public sealed class RewardCatalog
     {
         if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || double.IsNaN(value) || double.IsInfinity(value))
         {
-            throw new FormatException($"「{text}」不是數字。");
+            throw new FormatException(UiText.Current["error.notNumber", text]);
         }
         var json = long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var whole)
             ? whole.ToString(CultureInfo.InvariantCulture)

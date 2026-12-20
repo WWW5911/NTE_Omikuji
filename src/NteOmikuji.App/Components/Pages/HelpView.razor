@@ -1,54 +1,53 @@
+@using NteOmikuji.Core.Analysis
+
 <div class="page help" id="help">
-    <h2 class="page-title">擷取說明</h2>
+    <h2 class="page-title">@L["help.title"]</h2>
 
     <section class="panel help-card">
-        <h3>怎麼取得紀錄</h3>
+        <h3>@L["help.howTitle"]</h3>
         <ol class="steps">
-            <li>先開這個程式，在遊戲主選單按下開始<strong>之前</strong>按「開始擷取」，才能取得帳號與成就資訊。</li>
-            <li>Windows 會請你同意系統管理員權限，程式會自動重新開啟並開始擷取。</li>
-            <li>進遊戲後開啟卡池的歷史紀錄，<strong>從第 1 頁開始</strong>往下捲到最舊一頁。三個卡池要各做一次。</li>
-            <li>回來按「停止擷取」。紀錄會自動累積保存，不用手動存檔。</li>
+            <li>@((MarkupString)L["help.step1"])</li>
+            <li>@L["help.step2"]</li>
+            <li>@((MarkupString)L["help.step3"])</li>
+            <li>@L["help.step4"]</li>
         </ol>
-        <button class="primary" id="help-start" @onclick="() => OnStartCapture.InvokeAsync()">前往開始擷取</button>
+        <button class="primary" id="help-start" @onclick="() => OnStartCapture.InvokeAsync()">@L["common.goCapture"]</button>
     </section>
 
     <section class="panel help-card">
-        <h3>保底規則</h3>
+        <h3>@L["help.pityTitle"]</h3>
         <table class="summary" id="pity-rules">
-            <thead><tr><th>卡池</th><th>S 保底</th><th>A 保底</th><th>是否跨活動累積</th></tr></thead>
+            <thead><tr><th>@L["help.colPool"]</th><th>@L["help.colS"]</th><th>@L["help.colA"]</th><th>@L["help.colShared"]</th></tr></thead>
             <tbody>
-                <tr><th scope="row">限定棋盤</th><td>90 抽必出，第 70 抽起機率上升</td><td>每 10 抽（集點贈禮）</td><td>是</td></tr>
-                <tr><th scope="row">常駐棋盤</th><td>90 抽必出，第 70 抽起機率上升</td><td>每 10 抽（集點贈禮）</td><td>—</td></tr>
-                <tr><th scope="row">弧盤研募</th><td>60 抽必出 S 弧盤，其中 25% 是限定；80 抽必出限定</td><td>每 10 抽</td><td>是</td></tr>
+                <tr><th scope="row">@Labels.Pool(HistoryKind.LimitedCharacter)</th><td>@L["help.boardS"]</td><td>@L["help.boardA"]</td><td>@L["common.yes"]</td></tr>
+                <tr><th scope="row">@Labels.Pool(HistoryKind.Permanent)</th><td>@L["help.boardS"]</td><td>@L["help.boardA"]</td><td>—</td></tr>
+                <tr><th scope="row">@Labels.Pool(HistoryKind.ArcMiracleBox)</th><td>@L["help.arcS"]</td><td>@L["help.arcA"]</td><td>@L["common.yes"]</td></tr>
             </tbody>
         </table>
     </section>
 
     <section class="panel help-card" id="luck-help">
-        <h3>運氣標籤</h3>
-        <p>依公開機率算出你的抽數平均該拿到幾個目標獎勵和標準差（σ），再看實際差了幾個 σ。棋盤看 S，弧盤看限定大獎。</p>
+        <h3>@L["help.luckTitle"]</h3>
+        <p>@L["help.luckIntro"]</p>
         <table class="summary">
-            <thead><tr><th>標籤</th><th>與期望的差距</th></tr></thead>
+            <thead><tr><th>@L["help.colLabel"]</th><th>@L["help.colGap"]</th></tr></thead>
             <tbody>
-                <tr><th scope="row">歐皇</th><td>+2σ 以上</td></tr>
-                <tr><th scope="row">歐洲</th><td>+1 ～ +2σ</td></tr>
-                <tr><th scope="row">微歐</th><td>+0.5 ～ +1σ</td></tr>
-                <tr><th scope="row">正常</th><td>±0.5σ 內</td></tr>
-                <tr><th scope="row">微非</th><td>−1 ～ −0.5σ</td></tr>
-                <tr><th scope="row">非洲</th><td>−2 ～ −1σ</td></tr>
-                <tr><th scope="row">非酋</th><td>−2σ 以下</td></tr>
+                @foreach (var tier in Enum.GetValues<LuckTier>().Reverse())
+                {
+                    <tr><th scope="row">@Labels.Tier(tier)</th><td>@Labels.TierRange(tier)</td></tr>
+                }
             </tbody>
         </table>
-        <p class="hint">抽數不到一次保底時也會算出標籤，但結果只靠很少的獎勵決定；紀錄不完整或有活動未設定時顯示「無法判定」。使用的機率：棋盤 0.99%，70 抽後 19.59%；弧盤 3%，S 弧盤中 25% 是限定。這些來自公開攻略，不是遊戲內公示。</p>
+        <p class="hint">@L["help.luckHint"]</p>
     </section>
 
     <section class="panel help-card">
-        <h3>怎麼算的</h3>
+        <h3>@L["help.calcTitle"]</h3>
         <ul class="steps plain">
-            <li>棋盤每 10 抽另外給一個 A 級的<strong>集點贈禮</strong>，沉眠地也是額外給的，這兩種都不算抽數。</li>
-            <li>S 由「原始紀錄」的對應維護決定。時裝、載具外觀與滑翔翼只統計，不重置間隔。</li>
-            <li>紀錄最舊一筆 S 之前的抽數可能不在紀錄內，所以標成「至少」，也不計入平均。</li>
-            <li>所有資料只存在這台電腦，放在程式旁的 user_data 資料夾。</li>
+            <li>@((MarkupString)L["help.calc1"])</li>
+            <li>@L["help.calc2"]</li>
+            <li>@L["help.calc3"]</li>
+            <li>@L["help.calc4"]</li>
         </ul>
     </section>
 </div>

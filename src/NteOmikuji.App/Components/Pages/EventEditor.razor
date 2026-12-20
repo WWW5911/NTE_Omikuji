@@ -4,18 +4,18 @@
 <div class="panel results editor" id="event-editor">
     <div class="toolbar">
         <div>
-            <h2 class="editor-title">活動卡池</h2>
-            <p class="hint" id="event-summary">@State.Events.Entries.Count 期活動，@State.UnsetEvents.Count 期紀錄中出現但未設定。限定大獎決定保底與限定統計，修改後立刻存檔。</p>
+            <h2 class="editor-title">@L["events.title"]</h2>
+            <p class="hint" id="event-summary">@L["events.summary", State.Events.Entries.Count, State.UnsetEvents.Count]</p>
         </div>
         <div class="actions">
-            <button id="event-undo" disabled="@(!State.CanUndoMapping)" @onclick="State.UndoMapping">復原</button>
-            <button id="event-fill" title="加入內建資料有、這裡沒有的活動，並填入空白欄位。已填寫的內容不會被改動。" @onclick="State.FillMappingsFromBundled">從內建補齊</button>
+            <button id="event-undo" disabled="@(!State.CanUndoMapping)" @onclick="State.UndoMapping">@L["common.undo"]</button>
+            <button id="event-fill" title="@L["events.fillTitle"]" @onclick="State.FillMappingsFromBundled">@L["common.fillFromBundled"]</button>
         </div>
     </div>
 
     <div class="toolbar new-row">
-        <input id="new-event" placeholder="新增活動 ID，例如 ForkLottery_MingYin" aria-label="新增活動 ID" @bind="_newId" />
-        <button id="add-event" class="primary" @onclick="AddEvent">新增活動</button>
+        <input id="new-event" placeholder="@L["events.newIdPlaceholder"]" aria-label="@L["events.newIdLabel"]" @bind="_newId" />
+        <button id="add-event" class="primary" @onclick="AddEvent">@L["events.add"]</button>
         @if (_message is { } message)
         {
             <span class="hint" id="event-message" role="alert">@message</span>
@@ -26,11 +26,11 @@
         <table class="records editor-table">
             <thead>
                 <tr>
-                    <th class="col-type">卡池</th>
-                    <th>活動 ID</th>
-                    <th title="輸入獎勵 ID。有多個時用分號隔開，第一個會當作活動名稱。">限定大獎</th>
-                    <th>名稱</th>
-                    <th class="col-count" title="這個帳號的紀錄中出現的次數">次數</th>
+                    <th class="col-type">@L["events.colPool"]</th>
+                    <th>@L["events.colId"]</th>
+                    <th title="@L["events.colFeaturedTitle"]">@L["events.colFeatured"]</th>
+                    <th>@L["events.colName"]</th>
+                    <th class="col-count" title="@L["common.countTitle"]">@L["common.count"]</th>
                     <th class="col-action"></th>
                 </tr>
             </thead>
@@ -45,11 +45,11 @@
                             <span class="id-text event-id" title="@id">@id</span>
                             @if (isDraft)
                             {
-                                <span class="badge">未設定</span>
+                                <span class="badge">@L["common.unset"]</span>
                             }
                         </td>
                         <td>
-                            <input class="cell" data-col="featured" list="@ListFor(id)" aria-label="@id 限定大獎" value="@EventEntry.JoinFeatured(row.Featured)" @onchange="change => State.SaveEvent(id, change.Value as string)" />
+                            <input class="cell" data-col="featured" list="@ListFor(id)" aria-label="@L["events.cellFeatured", id]" value="@EventEntry.JoinFeatured(row.Featured)" @onchange="change => State.SaveEvent(id, change.Value as string)" />
                         </td>
                         <td class="event-names">
                             @foreach (var reward in row.Featured)
@@ -60,7 +60,7 @@
                                 }
                                 else
                                 {
-                                    <span class="badge" title="@reward">對應表找不到</span>
+                                    <span class="badge" title="@reward">@L["events.notInMapping"]</span>
                                 }
                             }
                         </td>
@@ -68,7 +68,7 @@
                         <td class="col-action">
                             @if (!isDraft)
                             {
-                                <button class="link-button" data-action="delete-event" aria-label="刪除 @id" @onclick="() => State.DeleteEvent(id)">刪除</button>
+                                <button class="link-button" data-action="delete-event" aria-label="@L["common.deleteItem", id]" @onclick="() => State.DeleteEvent(id)">@L["common.delete"]</button>
                             }
                         </td>
                     </tr>
@@ -106,7 +106,7 @@
 
     private static bool IsArc(string id) => id.StartsWith(ArcEventPrefix, StringComparison.OrdinalIgnoreCase);
 
-    private static string PoolLabel(string id) => IsArc(id) ? "弧盤" : "棋盤";
+    private string PoolLabel(string id) => IsArc(id) ? L["kind.arc"] : L["kind.board"];
 
     private static string ListFor(string id) => IsArc(id) ? "featured-arcs" : "featured-characters";
 
@@ -118,12 +118,12 @@
         var id = _newId.Trim();
         if (id.Length == 0)
         {
-            _message = "請先輸入活動 ID。";
+            _message = L["events.needId"];
             return;
         }
         if (!IsDraft(id))
         {
-            _message = $"{id} 已經存在。";
+            _message = L["events.exists", id];
             return;
         }
         State.SaveEvent(id, "");

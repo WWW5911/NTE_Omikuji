@@ -4,15 +4,15 @@
 <div class="page records-page" id="settings">
     <div class="toolbar">
         <div>
-            <h2 class="page-title">獎勵與卡池設定</h2>
-            <p class="hint" id="mapping-status">已載入 @State.MappedRewardCount 筆獎勵@(UnmappedTotal > 0 ? $"，{UnmappedTotal} 筆未對應" : "")。遊戲更新後可以在這裡自行補上，不用等程式更新。</p>
+            <h2 class="page-title">@L["settings.title"]</h2>
+            <p class="hint" id="mapping-status">@L["settings.status", State.MappedRewardCount, UnmappedTotal > 0 ? L["settings.statusUnmapped", UnmappedTotal] : ""]</p>
         </div>
         <div class="actions">
             <div class="view-switch" role="tablist">
-                <button id="open-editor" role="tab" aria-selected="@(!_showEvents)" class="@(_showEvents ? "" : "active")" @onclick="() => _showEvents = false">獎勵</button>
-                <button id="settings-tab-events" role="tab" aria-selected="@_showEvents" class="@(_showEvents ? "active" : "")" @onclick="() => _showEvents = true">活動卡池@(State.UnsetEvents.Count > 0 ? $"（{State.UnsetEvents.Count}）" : "")</button>
+                <button id="open-editor" role="tab" aria-selected="@(!_showEvents)" class="@(_showEvents ? "" : "active")" @onclick="() => _showEvents = false">@L["settings.tabRewards"]</button>
+                <button id="settings-tab-events" role="tab" aria-selected="@_showEvents" class="@(_showEvents ? "active" : "")" @onclick="() => _showEvents = true">@(State.UnsetEvents.Count > 0 ? L["settings.tabEventsCount", State.UnsetEvents.Count] : L["settings.tabEvents"])</button>
             </div>
-            <button id="reload-mappings" @onclick="State.ReloadMappings">重新載入</button>
+            <button id="reload-mappings" @onclick="State.ReloadMappings">@L["settings.reload"]</button>
         </div>
     </div>
 

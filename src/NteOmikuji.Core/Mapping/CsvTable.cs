@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Mapping;
 
@@ -39,7 +40,7 @@ public sealed class CsvTable(IReadOnlyList<string> headers)
         var records = ReadRecords(text);
         if (records.Count == 0)
         {
-            throw new InvalidDataException("檔案是空的，缺少標題列。");
+            throw new InvalidDataException(UiText.Current["error.csvEmpty"]);
         }
         var table = new CsvTable(records[0].Fields.Select(field => field.Trim().ToLowerInvariant()).ToList());
         foreach (var (line, fields) in records.Skip(1))
@@ -137,7 +138,7 @@ public sealed class CsvTable(IReadOnlyList<string> headers)
         }
         if (quoted)
         {
-            throw new InvalidDataException($"第 {quoteLine} 行的引號沒有結束。");
+            throw new InvalidDataException(UiText.Current["error.csvQuote", quoteLine]);
         }
         if (field.Length > 0 || fields.Count > 0)
         {

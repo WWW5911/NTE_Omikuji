@@ -6,26 +6,26 @@
 <div class="panel results editor" id="mapping-editor">
     <div class="toolbar">
         <div>
-            <h2 class="editor-title">對應維護</h2>
-            <p class="hint" id="editor-summary">@State.Rewards.Entries.Count 筆對應，@Drafts.Count 筆紀錄中出現但未對應。修改後會立刻存檔並更新歷史紀錄。</p>
+            <h2 class="editor-title">@L["mapping.title"]</h2>
+            <p class="hint" id="editor-summary">@L["mapping.summary", State.Rewards.Entries.Count, Drafts.Count]</p>
         </div>
         <div class="actions">
-            <button id="editor-undo" disabled="@(!State.CanUndoMapping)" @onclick="State.UndoMapping">復原</button>
-            <button id="editor-update" title="下載最新的獎勵、成就和活動資料。你改過的內容不會被改動，可以用復原還原。" disabled="@State.UpdatingMappings" @onclick="() => State.UpdateMappingsAsync()">@(State.UpdatingMappings ? "更新中…" : "從 GitHub 更新")</button>
-            <button id="editor-fill" title="加入內建資料有、這裡沒有的項目，並填入空白欄位。已填寫的內容不會被改動。" @onclick="State.FillMappingsFromBundled">從內建補齊</button>
-            <button id="editor-force" title="捨棄你的所有修改，改用 GitHub 或內建的資料。" disabled="@State.UpdatingMappings" @onclick="() => _confirmForce = !_confirmForce">強制覆蓋…</button>
-            <button id="editor-folder" @onclick="OpenFolderAsync">開啟資料夾</button>
-            <label class="check"><input id="editor-auto-update" type="checkbox" checked="@State.AutoUpdateMappings" @onchange="change => State.SetAutoUpdateMappings(change.Value is true)" /> 啟動時自動更新</label>
+            <button id="editor-undo" disabled="@(!State.CanUndoMapping)" @onclick="State.UndoMapping">@L["common.undo"]</button>
+            <button id="editor-update" title="@L["mapping.updateTitle"]" disabled="@State.UpdatingMappings" @onclick="() => State.UpdateMappingsAsync()">@(State.UpdatingMappings ? L["mapping.updating"] : L["mapping.update"])</button>
+            <button id="editor-fill" title="@L["mapping.fillTitle"]" @onclick="State.FillMappingsFromBundled">@L["common.fillFromBundled"]</button>
+            <button id="editor-force" title="@L["mapping.forceTitle"]" disabled="@State.UpdatingMappings" @onclick="() => _confirmForce = !_confirmForce">@L["mapping.force"]</button>
+            <button id="editor-folder" @onclick="OpenFolderAsync">@L["common.openFolder"]</button>
+            <label class="check"><input id="editor-auto-update" type="checkbox" checked="@State.AutoUpdateMappings" @onchange="change => State.SetAutoUpdateMappings(change.Value is true)" /> @L["mapping.autoUpdate"]</label>
         </div>
     </div>
     @if (_confirmForce)
     {
-        <div class="alert toolbar" id="force-confirm" role="alertdialog" aria-label="強制覆蓋對應">
-            <span>要用哪一份資料覆蓋？你改過、清空、刪掉、新增的對應和語言欄都會被取代。覆蓋後可以按一次 <b>復原</b> 還原。</span>
+        <div class="alert toolbar" id="force-confirm" role="alertdialog" aria-label="@L["mapping.forceLabel"]">
+            <span>@((MarkupString)L["mapping.forcePrompt"])</span>
             <div class="actions">
-                <button id="force-github" class="danger" disabled="@State.UpdatingMappings" @onclick="() => ForceAsync(true)">用 GitHub 最新資料覆蓋</button>
-                <button id="force-bundled" class="danger" disabled="@State.UpdatingMappings" @onclick="() => ForceAsync(false)">用內建資料覆蓋</button>
-                <button id="force-cancel" @onclick="() => _confirmForce = false">取消</button>
+                <button id="force-github" class="danger" disabled="@State.UpdatingMappings" @onclick="() => ForceAsync(true)">@L["mapping.forceGitHub"]</button>
+                <button id="force-bundled" class="danger" disabled="@State.UpdatingMappings" @onclick="() => ForceAsync(false)">@L["mapping.forceBundled"]</button>
+                <button id="force-cancel" @onclick="() => _confirmForce = false">@L["common.cancel"]</button>
             </div>
         </div>
     }
@@ -36,32 +36,32 @@
 
     <div class="toolbar">
         <div class="actions">
-            <input id="editor-search" class="filter" placeholder="搜尋 ID 或名稱…" aria-label="搜尋" @bind="_search" @bind:event="oninput" />
-            <select id="editor-filter" aria-label="篩選" @bind="_filter">
-                <option value="all">全部</option>
-                <option value="unmapped">未對應（@Drafts.Count）</option>
-                <option value="missing">缺顯示中的語言</option>
+            <input id="editor-search" class="filter" placeholder="@L["mapping.searchPlaceholder"]" aria-label="@L["common.search"]" @bind="_search" @bind:event="oninput" />
+            <select id="editor-filter" aria-label="@L["mapping.filter"]" @bind="_filter">
+                <option value="all">@L["mapping.filterAll"]</option>
+                <option value="unmapped">@L["mapping.filterUnmapped", Drafts.Count]</option>
+                <option value="missing">@L["mapping.filterMissing"]</option>
                 @foreach (var focus in RewardSchema.AllFocus)
                 {
-                    <option value="@RewardSchema.FocusCode(focus)">@RewardSchema.FocusLabel(focus)（@FocusCount(focus)）</option>
+                    <option value="@RewardSchema.FocusCode(focus)">@L["mapping.filterFocus", RewardSchema.FocusLabel(focus), FocusCount(focus)]</option>
                 }
             </select>
         </div>
         <div class="actions locale-picker">
-            <span class="hint">語言欄</span>
+            <span class="hint">@L["mapping.locales"]</span>
             @foreach (var locale in State.Rewards.Locales)
             {
                 var localeCode = locale;
                 <label class="check"><input type="checkbox" data-locale="@localeCode" checked="@State.IsLocaleVisible(localeCode)" @onchange="change => State.SetLocaleVisible(localeCode, change.Value is true)" /> @LocaleLabel(localeCode)</label>
             }
-            <input id="new-locale" class="locale-input" placeholder="新語言，如 pt-br" aria-label="新增語言代碼" @bind="_newLocale" />
-            <button id="add-locale" @onclick="AddLocale">新增語言</button>
+            <input id="new-locale" class="locale-input" placeholder="@L["mapping.newLocalePlaceholder"]" aria-label="@L["mapping.newLocaleLabel"]" @bind="_newLocale" />
+            <button id="add-locale" @onclick="AddLocale">@L["mapping.addLocale"]</button>
         </div>
     </div>
 
     <div class="toolbar new-row">
-        <input id="new-id" placeholder="新增項目的 ID（遊戲裡的字串）" aria-label="新增項目 ID" @bind="_newId" />
-        <button id="add-row" class="primary" @onclick="AddRow">新增項目</button>
+        <input id="new-id" placeholder="@L["mapping.newIdPlaceholder"]" aria-label="@L["mapping.newIdLabel"]" @bind="_newId" />
+        <button id="add-row" class="primary" @onclick="AddRow">@L["mapping.addRow"]</button>
         @if (_formMessage is { } message)
         {
             <span class="hint" id="form-message" role="alert">@message</span>
@@ -77,10 +77,10 @@
                     {
                         <th>@LocaleLabel(locale)</th>
                     }
-                    <th class="col-type">類型</th>
-                    <th class="col-rank">稀有</th>
-                    <th class="col-focus" title="S 類會計入 S 數量並重新計算間隔；時裝、載具外觀與滑翔翼只統計。沒有設定的項目依稀有度與 ID 自動歸類。">關注類別</th>
-                    <th class="col-count" title="這個帳號的紀錄中出現的次數">次數</th>
+                    <th class="col-type">@L["mapping.colType"]</th>
+                    <th class="col-rank">@L["mapping.colRank"]</th>
+                    <th class="col-focus" title="@L["mapping.colFocusTitle"]">@L["mapping.colFocus"]</th>
+                    <th class="col-count" title="@L["common.countTitle"]">@L["common.count"]</th>
                     <th class="col-action"></th>
                 </tr>
             </thead>
@@ -93,7 +93,7 @@
                             <span class="id-text" title="@entry.Id">@entry.Id</span>
                             @if (IsDraft(entry))
                             {
-                                <span class="badge">未對應</span>
+                                <span class="badge">@L["common.unmapped"]</span>
                             }
                         </td>
                         @foreach (var locale in VisibleLocales)
@@ -105,13 +105,13 @@
                             </td>
                         }
                         <td class="col-type">
-                            <input class="cell" data-col="type" list="reward-types" aria-label="@entry.Id 類型" value="@entry.Type" @onchange="change => Update(entry.Id, current => current with { Type = change.Value as string ?? string.Empty })" />
+                            <input class="cell" data-col="type" list="reward-types" aria-label="@L["mapping.cellType", entry.Id]" value="@entry.Type" @onchange="change => Update(entry.Id, current => current with { Type = change.Value as string ?? string.Empty })" />
                         </td>
                         <td class="col-rank">
-                            <input class="cell" data-col="rank" list="reward-ranks" aria-label="@entry.Id 稀有度" value="@entry.Rank" @onchange="change => Update(entry.Id, current => current with { Rank = change.Value as string ?? string.Empty })" />
+                            <input class="cell" data-col="rank" list="reward-ranks" aria-label="@L["mapping.cellRank", entry.Id]" value="@entry.Rank" @onchange="change => Update(entry.Id, current => current with { Rank = change.Value as string ?? string.Empty })" />
                         </td>
                         <td class="col-focus">
-                            <select class="cell" data-col="focus" aria-label="@entry.Id 關注類別" @onchange="change => SetFocus(entry.Id, change.Value as string)">
+                            <select class="cell" data-col="focus" aria-label="@L["mapping.cellFocus", entry.Id]" @onchange="change => SetFocus(entry.Id, change.Value as string)">
                                 @foreach (var focus in RewardSchema.AllFocus)
                                 {
                                     <option value="@RewardSchema.FocusCode(focus)" selected="@(focus == entry.Focus)">@RewardSchema.FocusLabel(focus)</option>
@@ -122,7 +122,7 @@
                         <td class="col-action">
                             @if (!IsDraft(entry))
                             {
-                                <button class="link-button" data-action="delete" aria-label="刪除 @entry.Id" @onclick="() => State.DeleteReward(entry.Id)">刪除</button>
+                                <button class="link-button" data-action="delete" aria-label="@L["common.deleteItem", entry.Id]" @onclick="() => State.DeleteReward(entry.Id)">@L["common.delete"]</button>
                             }
                         </td>
                     </tr>
@@ -131,7 +131,7 @@
         </table>
         @if (VisibleRows.Count == 0)
         {
-            <p class="no-match">沒有符合條件的項目。</p>
+            <p class="no-match">@L["mapping.noMatch"]</p>
         }
     </div>
     <datalist id="reward-types">
@@ -230,14 +230,14 @@
     private static string PlaceholderFor(RewardEntry entry, string locale) =>
         entry.Names.GetValueOrDefault(RewardSchema.English) ?? entry.Names.Values.FirstOrDefault() ?? "";
 
-    private static string LocaleLabel(string locale)
+    private string LocaleLabel(string locale)
     {
         switch (locale)
         {
             case RewardSchema.Chinese:
-                return "中文";
+                return L["locale.zh-hant"];
             case RewardSchema.English:
-                return "英文";
+                return L["locale.en"];
         }
         try
         {
@@ -287,12 +287,12 @@
         var id = _newId.Trim();
         if (id.Length == 0)
         {
-            _formMessage = "請先輸入 ID。";
+            _formMessage = L["mapping.needId"];
             return;
         }
         if (State.Rewards.Entries.Any(entry => entry.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
         {
-            _formMessage = $"{id} 已經存在，已為你篩選出來。";
+            _formMessage = L["mapping.exists", id];
             _filter = "all";
             _search = id;
             return;

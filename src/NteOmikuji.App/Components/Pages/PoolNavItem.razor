@@ -6,7 +6,7 @@
             <span>@Label</span>
             @if (Count is { } count)
             {
-                <small>@count.ToString("N0") 抽</small>
+                <small>@L["common.pulls", count.ToString("N0")]</small>
             }
         </button>
         @if (Events.Count > 0)
@@ -23,7 +23,7 @@
                 <li>
                     <button class="@(Active && ActiveEvent == id ? "event-link active" : "event-link")" data-event="@id" aria-current="@(Active && ActiveEvent == id ? "page" : null)" title="@id" @onclick="() => OnOpen.InvokeAsync(id)">
                         <span class="event-name">@group.Name</span>
-                        <small>@DateOf(group.LastDate)・@group.Pulls 抽</small>
+                        <small>@L["common.joined", DateOf(group.LastDate), L["common.pulls", group.Pulls]]</small>
                     </button>
                 </li>
             }
@@ -59,7 +59,7 @@
     [Parameter]
     public EventCallback OnToggle { get; set; }
 
-    private string ToggleLabel => $"{(Expanded ? "收合" : "展開")}{Label}各期";
+    private string ToggleLabel => Expanded ? L["nav.collapse", Label] : L["nav.expand", Label];
 
     private static string DateOf(string? date) => date is { Length: >= 10 } ? date[5..10] : "—";
 }

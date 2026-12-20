@@ -1,5 +1,6 @@
 using System.Globalization;
 using NteOmikuji.Core.Mapping;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Analysis;
 
@@ -70,8 +71,8 @@ public static class HistoryAnalyzer
     private const string TopRank = "S";
     private const string SecondRank = "A";
     private const string PointsReward = "points_gift";
-    public const string TopRankTargets = "S 角色／弧盤";
-    public const string TopRankOthers = "S 道具／外觀";
+    public static string TopRankTargets => UiText.Current["rarity.topTargets"];
+    public static string TopRankOthers => UiText.Current["rarity.topOthers"];
     private const int MaxDailyBuckets = 62;
     private const int TopRewardCount = 10;
     private const int PullsPerPointsReward = 10;
@@ -269,7 +270,7 @@ public static class HistoryAnalyzer
             new CountBucket(TopRankOthers, pulls.Count(row => IsRank(row, TopRank) && !row.Focus.IsTopRank())),
             new CountBucket(SecondRank, pulls.Count(row => IsRank(row, SecondRank) && !row.Focus.IsTopRank())),
             new CountBucket("B", pulls.Count(row => IsRank(row, "B") && !row.Focus.IsTopRank())),
-            new CountBucket("未分級", pulls.Count(row => !row.Focus.IsTopRank() && !known.Any(rank => IsRank(row, rank)))),
+            new CountBucket(UiText.Current["rarity.unranked"], pulls.Count(row => !row.Focus.IsTopRank() && !known.Any(rank => IsRank(row, rank)))),
         ];
     }
 
@@ -283,10 +284,10 @@ public static class HistoryAnalyzer
 
     public static string ResultLabel(HistoryRow row) => row.ResultType switch
     {
-        "dice" => "骰子",
-        PointsReward => "集點贈禮",
-        "chase_reward" => "沉眠地",
-        "" or "unknown" => "未知",
+        "dice" => UiText.Current["result.dice"],
+        PointsReward => UiText.Current["result.pointsGift"],
+        "chase_reward" => UiText.Current["result.chaseReward"],
+        "" or "unknown" => UiText.Current["result.unknown"],
         var other => other,
     };
 
@@ -305,7 +306,7 @@ public static class HistoryAnalyzer
             .ToList();
         if (dates.Count == 0)
         {
-            return ([], "日");
+            return ([], UiText.Current["time.day"]);
         }
         var first = dates.Min();
         var last = dates.Max();
@@ -316,6 +317,6 @@ public static class HistoryAnalyzer
         {
             buckets.Add(new CountBucket(at.ToString(daily ? "MM-dd" : "yyyy-MM", CultureInfo.InvariantCulture), counts.GetValueOrDefault(at)));
         }
-        return (buckets, daily ? "日" : "月");
+        return (buckets, daily ? UiText.Current["time.day"] : UiText.Current["time.month"]);
     }
 }

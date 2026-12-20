@@ -8,7 +8,11 @@ public sealed class AppSettings
 {
     private const string FileName = "settings.json";
 
+    /// <summary>The language reward names are shown in.</summary>
     public string DisplayLanguage { get; set; } = RewardSchema.Chinese;
+
+    /// <summary>The interface language, or null to follow Windows.</summary>
+    public string? UiLanguage { get; set; }
 
     public HashSet<string> VisibleLocales { get; set; } = [RewardSchema.Chinese, RewardSchema.English];
 

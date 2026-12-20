@@ -6,36 +6,36 @@
 <div class="app">
     <header class="topbar">
         <h1 class="brand"><img class="brand-mark" src="icon.svg" alt="" />NTE Omikuji</h1>
-        <nav class="topnav" aria-label="功能">
-            <button id="nav-capture" class="@TopClass(Page.Capture, "capture-entry")" aria-current="@Current(_page == Page.Capture)" @onclick="() => Show(Page.Capture)">@(IsCapturing ? "擷取中" : "開始擷取")</button>
-            <button id="nav-help" class="@TopClass(Page.Help)" aria-current="@Current(_page == Page.Help)" @onclick="() => Show(Page.Help)">擷取說明</button>
-            <button id="nav-records" class="@TopClass(Page.Records)" aria-current="@Current(_page == Page.Records)" @onclick="() => Show(Page.Records)">原始紀錄</button>
-            <button id="nav-account" class="@TopClass(Page.Account)" aria-current="@Current(_page == Page.Account)" @onclick="() => Show(Page.Account)">帳號</button>
+        <nav class="topnav" aria-label="@L["nav.main"]">
+            <button id="nav-capture" class="@TopClass(Page.Capture, "capture-entry")" aria-current="@Current(_page == Page.Capture)" @onclick="() => Show(Page.Capture)">@(IsCapturing ? L["nav.capturing"] : L["nav.capture"])</button>
+            <button id="nav-help" class="@TopClass(Page.Help)" aria-current="@Current(_page == Page.Help)" @onclick="() => Show(Page.Help)">@L["nav.help"]</button>
+            <button id="nav-records" class="@TopClass(Page.Records)" aria-current="@Current(_page == Page.Records)" @onclick="() => Show(Page.Records)">@L["nav.records"]</button>
+            <button id="nav-account" class="@TopClass(Page.Account)" aria-current="@Current(_page == Page.Account)" @onclick="() => Show(Page.Account)">@L["nav.account"]</button>
         </nav>
         <div class="topbar-status">
-            <span class="saved" id="saved">@(State.LastSaved is { } saved ? $"已自動儲存 {saved:HH:mm:ss}" : "自動儲存")</span>
+            <span class="saved" id="saved">@(State.LastSaved is { } saved ? L["nav.savedAt", saved.ToString("HH:mm:ss")] : L["nav.autosave"])</span>
             <span class="@(IsCapturing ? "status-chip live" : "status-chip")" id="status">@StatusText</span>
         </div>
     </header>
 
     <aside class="sidenav">
-        <nav aria-label="卡池">
-            <button id="nav-overview" class="@SideClass(_page == Page.Overview)" aria-current="@Current(_page == Page.Overview)" @onclick="() => Show(Page.Overview)">總覽</button>
-            <PoolNavItem Kind="HistoryKind.LimitedCharacter" Label="限定棋盤" Count="PullsOf(HistoryKind.LimitedCharacter)" Events="EventsOf(HistoryKind.LimitedCharacter)"
+        <nav aria-label="@L["nav.pools"]">
+            <button id="nav-overview" class="@SideClass(_page == Page.Overview)" aria-current="@Current(_page == Page.Overview)" @onclick="() => Show(Page.Overview)">@L["nav.overview"]</button>
+            <PoolNavItem Kind="HistoryKind.LimitedCharacter" Label="@Labels.Pool(HistoryKind.LimitedCharacter)" Count="PullsOf(HistoryKind.LimitedCharacter)" Events="EventsOf(HistoryKind.LimitedCharacter)"
                          Active="IsActive(HistoryKind.LimitedCharacter)" ActiveEvent="@_event" Expanded="_expanded.Contains(HistoryKind.LimitedCharacter)"
                          OnOpen="eventId => OpenPool(HistoryKind.LimitedCharacter, eventId)" OnToggle="() => Toggle(HistoryKind.LimitedCharacter)" />
-            <PoolNavItem Kind="HistoryKind.Permanent" Label="常駐棋盤" Count="PullsOf(HistoryKind.Permanent)" Events="[]"
+            <PoolNavItem Kind="HistoryKind.Permanent" Label="@Labels.Pool(HistoryKind.Permanent)" Count="PullsOf(HistoryKind.Permanent)" Events="[]"
                          Active="IsActive(HistoryKind.Permanent)" OnOpen="eventId => OpenPool(HistoryKind.Permanent, eventId)" />
-            <PoolNavItem Kind="HistoryKind.ArcMiracleBox" Label="弧盤研募" Count="PullsOf(HistoryKind.ArcMiracleBox)" Events="EventsOf(HistoryKind.ArcMiracleBox)"
+            <PoolNavItem Kind="HistoryKind.ArcMiracleBox" Label="@Labels.Pool(HistoryKind.ArcMiracleBox)" Count="PullsOf(HistoryKind.ArcMiracleBox)" Events="EventsOf(HistoryKind.ArcMiracleBox)"
                          Active="IsActive(HistoryKind.ArcMiracleBox)" ActiveEvent="@_event" Expanded="_expanded.Contains(HistoryKind.ArcMiracleBox)"
                          OnOpen="eventId => OpenPool(HistoryKind.ArcMiracleBox, eventId)" OnToggle="() => Toggle(HistoryKind.ArcMiracleBox)" />
             <hr class="side-divider" />
-            <button id="nav-share" class="@SideClass(_page == Page.Share)" aria-current="@Current(_page == Page.Share)" @onclick="() => OpenShare(null)">分享圖</button>
+            <button id="nav-share" class="@SideClass(_page == Page.Share)" aria-current="@Current(_page == Page.Share)" @onclick="() => OpenShare(null)">@L["nav.share"]</button>
             <button id="nav-settings" class="@SideClass(_page == Page.Settings)" aria-current="@Current(_page == Page.Settings)" @onclick="() => OpenSettings(false)">
-                <span>獎勵與卡池設定</span>
+                <span>@L["nav.settings"]</span>
                 @if (State.UnsetEvents.Count > 0)
                 {
-                    <small class="side-badge" id="unset-count" title="有活動還沒設定限定大獎">@State.UnsetEvents.Count</small>
+                    <small class="side-badge" id="unset-count" title="@L["nav.unsetTitle"]">@State.UnsetEvents.Count</small>
                 }
             </button>
         </nav>
@@ -52,14 +52,14 @@
         }
         @if (State.FallbackReason is { } fallback)
         {
-            <div class="alert">Npcap 無法使用，已改用原始通訊端：@fallback</div>
+            <div class="alert">@L["home.npcapFallback", fallback]</div>
         }
 
         @if (State.UnsetEvents.Count > 0 && _page != Page.Settings)
         {
             <div class="alert" id="unset-events" role="status">
-                @State.UnsetEvents.Count 期活動還沒設定限定大獎，這些活動的限定統計與保底可能不準。
-                <button class="link-inline" @onclick="() => OpenSettings(true)">前往設定</button>
+                @L["home.unsetEvents", State.UnsetEvents.Count]
+                <button class="link-inline" @onclick="() => OpenSettings(true)">@L["home.goSettings"]</button>
             </div>
         }
 
@@ -82,9 +82,9 @@
                 else
                 {
                     <div class="panel empty">
-                        <h2>這個卡池還沒有紀錄</h2>
-                        <p>到遊戲裡開啟這個卡池的歷史紀錄，並從第 1 頁往下捲。</p>
-                        <button class="primary" @onclick="() => Show(Page.Capture)">前往開始擷取</button>
+                        <h2>@L["home.emptyPoolTitle"]</h2>
+                        <p>@L["home.emptyPoolBody"]</p>
+                        <button class="primary" @onclick="() => Show(Page.Capture)">@L["common.goCapture"]</button>
                     </div>
                 }
                 break;
@@ -132,10 +132,10 @@
 
     private string StatusText => State.Status switch
     {
-        AppStatus.Capturing => "擷取中",
-        AppStatus.Stopping => "停止中",
-        AppStatus.Importing => "匯入中",
-        _ => "待命",
+        AppStatus.Capturing => L["status.capturing"],
+        AppStatus.Stopping => L["status.stopping"],
+        AppStatus.Importing => L["status.importing"],
+        _ => L["status.idle"],
     };
 
     private static string? Current(bool active) => active ? "page" : null;
@@ -154,14 +154,8 @@
 
     private string PoolTitle(PoolHistory history)
     {
-        var pool = history.Pool.Kind switch
-        {
-            HistoryKind.LimitedCharacter => "限定棋盤",
-            HistoryKind.Permanent => "常駐棋盤",
-            HistoryKind.ArcMiracleBox => "弧盤研募",
-            _ => history.Pool.Name,
-        };
-        return _event is null ? pool : $"{pool}・{HistoryAnalyzer.Events(history, State.DisplayName, State.EventName).FirstOrDefault(group => group.Id == _event)?.Name ?? _event}";
+        var pool = Labels.Pool(history.Pool.Kind);
+        return _event is null ? pool : L["common.joined", pool, HistoryAnalyzer.Events(history, State.DisplayName, State.EventName).FirstOrDefault(group => group.Id == _event)?.Name ?? _event];
     }
 
     private void Show(Page page)

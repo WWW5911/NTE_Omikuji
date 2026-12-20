@@ -1,4 +1,5 @@
 using NteOmikuji.Core.Export;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Analysis;
 
@@ -160,11 +161,11 @@ public static class ShareCardBuilder
     private static (SharePool Share, PoolAnalysis? Data) Pool(PoolInfo poolInfo, PoolHistory? history, Func<HistoryRow, string>? nameOf, IReadOnlyCollection<string>? unsetEvents)
     {
         var label = HistoryCsv.PoolName(poolInfo.Kind);
-        var topLabel = poolInfo.Kind == HistoryKind.ArcMiracleBox ? "S 弧盤" : "S";
+        var topLabel = Labels.TopRank(poolInfo.Kind);
         var hasLimited = poolInfo.Kind != HistoryKind.Permanent;
         if (history is null)
         {
-            return (new SharePool(poolInfo.Kind.ToString(), label, topLabel, 0, 0, hasLimited ? 0 : null, null, null, null, null, null, null, "尚無紀錄", null, null, [], Scale(poolInfo), poolInfo.Pity!.RisesFrom, TargetLabel: TargetOf(poolInfo)), null);
+            return (new SharePool(poolInfo.Kind.ToString(), label, topLabel, 0, 0, hasLimited ? 0 : null, null, null, null, null, null, null, UiText.Current["common.noRecords"], null, null, [], Scale(poolInfo), poolInfo.Pity!.RisesFrom, TargetLabel: TargetOf(poolInfo)), null);
         }
 
         var data = HistoryAnalyzer.Analyze(history, nameOf, unsetEvents: unsetEvents);
@@ -179,10 +180,10 @@ public static class ShareCardBuilder
 
     private static int Scale(PoolInfo poolInfo) => poolInfo.Pity!.LimitedAt ?? poolInfo.Pity.TopRankAt;
 
-    private static string TargetOf(PoolInfo poolInfo) => poolInfo.Pity!.LimitedAt is null ? "S" : "限定";
+    private static string TargetOf(PoolInfo poolInfo) => poolInfo.Pity!.LimitedAt is null ? "S" : Labels.Limited;
 
     private static string? LuckNote(PoolAnalysis data) =>
-        data.Luck is not null ? null : data.TotalPulls == 0 ? "尚無紀錄" : "無法判定";
+        data.Luck is not null ? null : data.TotalPulls == 0 ? UiText.Current["common.noRecords"] : UiText.Current["common.undetermined"];
 
     private static ShareLuck? ToShare(LuckScore? score) => score is null ? null : new ShareLuck(
         (int)score.Tier, score.Label, score.Sigma, score.Hits, score.Pulls, score.Expected, score.StandardDeviation,

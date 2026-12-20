@@ -1,10 +1,10 @@
 @using NteOmikuji.Core.Analysis
 
 <section class="chart" id="focus-counts">
-    <h3>關注項目統計</h3>
+    <h3>@L["focus.title"]</h3>
     @if (Data.FocusCounts.Count == 0)
     {
-        <p class="no-match">這個卡池還沒有關注的項目。</p>
+        <p class="no-match">@L["focus.empty"]</p>
     }
     else
     {
@@ -27,7 +27,7 @@
 @if (Data.CosmeticItems.Count > 0)
 {
     <section class="chart" id="cosmetics">
-        <h3>獲得的時裝、載具外觀與滑翔翼</h3>
+        <h3>@L["focus.cosmetics"]</h3>
         <div class="scroll-list">
             <table class="mini">
                 <tbody>

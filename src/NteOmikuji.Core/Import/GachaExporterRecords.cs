@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using NteOmikuji.Core.Protocol;
 using NteOmikuji.Core.Session;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Import;
 
@@ -45,11 +46,11 @@ public static class GachaExporterRecords
         }
         else if (!root.TryGetProperty("nte", out var nte) || !nte.TryGetProperty("list", out list) || list.ValueKind != JsonValueKind.Array)
         {
-            throw new InvalidDataException("NTE_Gacha_Exporter 匯出檔缺少 nte.list。");
+            throw new InvalidDataException(UiText.Current["error.gachaNoList"]);
         }
         if (list.GetArrayLength() > 0 && !list.EnumerateArray().Any(HasRequiredFields))
         {
-            throw new InvalidDataException($"NTE_Gacha_Exporter 紀錄缺少 {string.Join("、", RequiredFields)} 欄位，無法匯入。");
+            throw new InvalidDataException(UiText.Current["error.gachaFields", Labels.List(RequiredFields)]);
         }
         return list;
     }

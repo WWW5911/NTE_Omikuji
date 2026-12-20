@@ -6,14 +6,14 @@
 
 <div class="page" id="share">
     <div class="toolbar">
-        <h2 class="page-title">分享圖</h2>
+        <h2 class="page-title">@L["share.title"]</h2>
         @if (OnBack.HasDelegate)
         {
-            <button id="share-back" @onclick="() => OnBack.InvokeAsync()">返回卡池頁</button>
+            <button id="share-back" @onclick="() => OnBack.InvokeAsync()">@L["share.back"]</button>
         }
     </div>
     <div class="panel share-controls">
-        <div class="tabs" role="group" aria-label="範本">
+        <div class="tabs" role="group" aria-label="@L["share.templates"]">
             @foreach (var (id, label) in Templates)
             {
                 <button id="share-template-@id" class="@(_template == id ? "tab active" : "tab")" aria-pressed="@(_template == id)" @onclick="() => SetTemplate(id)">@label</button>
@@ -21,24 +21,24 @@
         </div>
         @if (_template != "overview")
         {
-            <select id="share-pool" aria-label="卡池或活動" @bind="_selected">
+            <select id="share-pool" aria-label="@L["share.poolLabel"]" @bind="_selected">
                 @if (_template == "luck")
                 {
-                    <option value="@WholeAccount">整體</option>
+                    <option value="@WholeAccount">@L["share.whole"]</option>
                 }
                 @foreach (var (kind, label) in Pools)
                 {
                     <optgroup label="@label">
-                        <option value="@Key(new ShareTarget(kind))">@label（全部）</option>
+                        <option value="@Key(new ShareTarget(kind))">@L["share.all", label]</option>
                         @foreach (var group in EventsOf(kind))
                         {
-                            <option value="@Key(new ShareTarget(kind, group.Id))">@group.Name（@group.Pulls 抽）</option>
+                            <option value="@Key(new ShareTarget(kind, group.Id))">@L["share.event", group.Name, group.Pulls]</option>
                         }
                     </optgroup>
                 }
             </select>
         }
-        <div class="tabs" role="group" aria-label="配色">
+        <div class="tabs" role="group" aria-label="@L["share.themes"]">
             @foreach (var (id, label) in Themes)
             {
                 <button id="share-theme-@id" class="@(_theme == id ? "tab active" : "tab")" aria-pressed="@(_theme == id)" @onclick="() => _theme = id">@label</button>
@@ -46,14 +46,14 @@
         </div>
         @if (ShareCardBuilder.MaskUid(State.Account) is { } masked)
         {
-            <label class="check" title="中段會遮蔽">
+            <label class="check" title="@L["share.uidTitle"]">
                 <input id="share-uid" type="checkbox" @bind="_showUid" />
-                顯示 UID（@masked）
+                @L["share.uid", masked]
             </label>
         }
         <div class="actions share-actions">
-            <button id="share-save" class="primary" disabled="@_busy" @onclick="SaveAsync">儲存 PNG</button>
-            <button id="share-copy" disabled="@_busy" @onclick="CopyAsync">複製圖片</button>
+            <button id="share-save" class="primary" disabled="@_busy" @onclick="SaveAsync">@L["share.save"]</button>
+            <button id="share-copy" disabled="@_busy" @onclick="CopyAsync">@L["share.copy"]</button>
         </div>
     </div>
     @if (_message is { } message)
@@ -62,29 +62,28 @@
             @message
             @if (_savedFile)
             {
-                <button class="link-inline" id="share-open" @onclick="OpenFolderAsync">開啟資料夾</button>
+                <button class="link-inline" id="share-open" @onclick="OpenFolderAsync">@L["common.openFolder"]</button>
             }
         </p>
     }
     <div class="share-stage">
-        <canvas id="share-canvas" class="share-preview" @ref="_canvas" role="img" aria-label="分享圖預覽"></canvas>
+        <canvas id="share-canvas" class="share-preview" @ref="_canvas" role="img" aria-label="@L["share.preview"]"></canvas>
     </div>
 </div>
 
 @code {
-    private static readonly (string Id, string Label)[] Templates = [("overview", "總覽"), ("luck", "運氣"), ("pool", "單池")];
-    private static readonly (string Id, string Label)[] Themes = [("sakura", "櫻"), ("sumi", "墨")];
-    private static readonly (HistoryKind Kind, string Label)[] Pools =
-    [
-        (HistoryKind.LimitedCharacter, "限定棋盤"),
-        (HistoryKind.Permanent, "常駐棋盤"),
-        (HistoryKind.ArcMiracleBox, "弧盤研募"),
-    ];
+    private (string Id, string Label)[] Templates => [("overview", L["share.templateOverview"]), ("luck", L["share.templateLuck"]), ("pool", L["share.templatePool"])];
+    private (string Id, string Label)[] Themes => [("sakura", L["share.themeSakura"]), ("sumi", L["share.themeSumi"])];
+    private static IEnumerable<(HistoryKind Kind, string Label)> Pools =>
+        new[] { HistoryKind.LimitedCharacter, HistoryKind.Permanent, HistoryKind.ArcMiracleBox }.Select(kind => (kind, Labels.Pool(kind)));
 
     // Kept for the session, so moving between pages does not reset the chosen colors.
     private static string _theme = "sakura";
 
     private const string WholeAccount = "Overall|";
+
+    /// <summary>The text the canvas script draws, passed in so the image follows the interface language.</summary>
+    private const string CardTextPrefix = "card.";
 
     [Parameter]
     public ShareTarget? Target { get; set; }
@@ -149,7 +148,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var card = ShareCardBuilder.Build(State.Histories, State.DisplayName, State.UnsetEvents, DateOnly.FromDateTime(DateTime.Now), _showUid ? State.Account : null, State.EventName, SelectedTarget);
-        await JS.InvokeVoidAsync("nteShare.draw", _canvas, card, _template, _theme, _selected == WholeAccount);
+        await JS.InvokeVoidAsync("nteShare.draw", _canvas, card, _template, _theme, _selected == WholeAccount, L.Section(CardTextPrefix));
     }
 
     private async Task<byte[]> ImageAsync() => Convert.FromBase64String(await JS.InvokeAsync<string>("nteShare.png", _canvas));
@@ -167,7 +166,7 @@
         var path = State.SaveShareImage(await ImageAsync(), FileLabel);
         _busy = false;
         _savedFile = path is not null;
-        _message = path is null ? "無法儲存圖片，請看上方的錯誤訊息。" : $"已儲存 {Path.GetFileName(path)}";
+        _message = path is null ? L["share.saveFailed"] : L["share.saved", Path.GetFileName(path)];
     }
 
     private async Task CopyAsync()
@@ -187,11 +186,11 @@
                 global::Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
                 global::Windows.ApplicationModel.DataTransfer.Clipboard.Flush();
             });
-            _message = "已複製，可以直接貼到聊天或社群。";
+            _message = L["share.copied"];
         }
         catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
         {
-            _message = $"無法複製圖片（{exception.Message}），請改用儲存 PNG。";
+            _message = L["share.copyFailed", exception.Message];
         }
         _busy = false;
     }

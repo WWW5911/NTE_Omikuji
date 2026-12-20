@@ -29,7 +29,12 @@ window.nteShare = (() => {
     const SIZES = { overview: [1920, 1080], luck: [1080, 1080] };
     const POOL_WIDTH = 1080, POOL_MIN_HEIGHT = 760, POOL_MAX_HEIGHT = 1350, BAR_ROW = 54;
 
-    let ctx, theme;
+    let ctx, theme, words = {};
+
+    /** Text in the interface language, with {0}-style slots filled. A missing key shows itself. */
+    const t = (key, ...args) => (words[key] ?? key).replace(/\{(\d+)\}/g, (slot, index) => args[index] ?? slot);
+    const atLeast = (value, lowerBound) => lowerBound ? t("atLeast", value) : `${value}`;
+    const joined = parts => parts.filter(Boolean).join(t("separator"));
 
     const font = (size, weight = 400) => { ctx.font = `${weight} ${size}px ${FONT}`; };
 
@@ -82,9 +87,11 @@ window.nteShare = (() => {
         text(label, (right ? x - w : x) + w / 2, y + h / 2 + size * 0.36, size, theme.muted, { weight: 500, align: "center" });
     }
 
+    /** Returns the tag's width, so text beside it can stop short of it. */
     function poolTag(pool, x, y, size) {
-        if (pool.luck) tag(pool.luck.label, pool.luck.tier, x, y, size, { right: true });
-        else note(pool.luckNote ?? "—", x, y, size, { right: true });
+        if (pool.luck) return tag(pool.luck.label, pool.luck.tier, x, y, size, { right: true });
+        note(pool.luckNote ?? "—", x, y, size, { right: true });
+        return width(pool.luckNote ?? "—", size, 500) + size * 1.44;
     }
 
     /** A five-petal blossom, the one decoration, kept faint behind the content. */
@@ -134,7 +141,7 @@ window.nteShare = (() => {
     /** Pulls toward the guarantee, with the point where the odds rise marked. */
     function pityMeter(status, label, x, y, w) {
         text(label, x, y, 22, theme.muted);
-        text(`${status.isLowerBound ? "至少 " : ""}${status.current} / ${status.threshold}`, x + w, y, 22, theme.text, { weight: 600, align: "right" });
+        text(`${atLeast(status.current, status.isLowerBound)} / ${status.threshold}`, x + w, y, 22, theme.text, { weight: 600, align: "right" });
         const top = y + 12;
         box(x, top, w, 14, 7, theme.track);
         const progress = Math.min(1, status.current / status.threshold);
@@ -149,17 +156,17 @@ window.nteShare = (() => {
     function drawOverview(card, w, h) {
         const margin = 56;
         background(w, h);
-        text("NTE 抽卡紀錄", margin, 92, 56, theme.text, { weight: 700 });
-        const facts = [period(card.firstDate, card.lastDate), `${number(card.totalPulls)} 抽`, `S ${card.totalTop} 個`, `限定 ${card.totalLimited} 個`];
+        text(t("title"), margin, 92, 56, theme.text, { weight: 700 });
+        const facts = [period(card.firstDate, card.lastDate), t("pulls", number(card.totalPulls)), t("topCount", card.totalTop), t("limitedCount", card.totalLimited)];
         if (card.maskedUid) facts.push(`UID ${card.maskedUid}`);
-        text(facts.filter(Boolean).join("・"), margin, 138, 26, theme.muted);
+        text(joined(facts), margin, 138, 26, theme.muted);
 
         if (card.overall) {
             const size = 44;
             tag(card.overall.label, card.overall.tier, w - margin, 42, size, { right: true });
             const tagWidth = width(card.overall.label, size, 700) + size * 1.44;
             text(signed(card.overall.sigma), w - margin - tagWidth - 24, 92, 44, theme.text, { weight: 700, align: "right" });
-            text(`實際 ${card.overall.hits} 個，期望 ${card.overall.expected.toFixed(1)} ± ${card.overall.standardDeviation.toFixed(1)} 個・${card.overall.topText}`, w - margin, 138, 24, theme.muted, { align: "right" });
+            text(t("overallLuck", card.overall.hits, card.overall.expected.toFixed(1), card.overall.standardDeviation.toFixed(1), card.overall.topText), w - margin, 138, 24, theme.muted, { align: "right" });
         }
 
         const scaleY = 164, scaleH = 48, cell = (w - margin * 2) / 7;
@@ -177,16 +184,19 @@ window.nteShare = (() => {
         const gap = 24, top = 236, bottom = h - 66;
         const column = (w - margin * 2 - gap * 2) / 3;
         card.pools.forEach((pool, index) => poolColumn(pool, margin + index * (column + gap), top, column, bottom - top));
-        footer(card, w, h, margin, "依同抽數所有可能結果的精確排名分級。棋盤看 S，弧盤看限定大獎；機率取自公開資料；這是理論排序，不是跟玩家比較。");
+        footer(card, w, h, margin, t("footerOverview"));
     }
 
     function poolColumn(pool, x, y, w, h) {
         const pad = 28, inner = w - pad * 2;
         box(x, y, w, h, 18, theme.surface, theme.border);
-        text(pool.label, x + pad, y + 54, 36, theme.text, { weight: 700 });
-        poolTag(pool, x + w - pad, y + 22, 24);
+        const tagWidth = poolTag(pool, x + w - pad, y + 22, 24);
+        // Longer names, as in English, shrink before they run under the tag.
+        let labelSize = 36;
+        while (labelSize > 26 && width(pool.label, labelSize, 700) > inner - tagWidth - 12) labelSize -= 2;
+        text(pool.label, x + pad, y + 54, labelSize, theme.text, { weight: 700, max: inner - tagWidth - 12 });
         if (pool.totalPulls === 0) {
-            text("尚無紀錄", x + w / 2, y + h / 2, 28, theme.muted, { align: "center" });
+            text(t("noRecords"), x + w / 2, y + h / 2, 28, theme.muted, { align: "center" });
             return;
         }
 
@@ -195,13 +205,13 @@ window.nteShare = (() => {
         let pullsSize = 64;
         while (pullsSize > 36 && width(pullsText, pullsSize, 700) + 42 > inner * 0.42) pullsSize -= 2;
         text(pullsText, x + pad, y + 130, pullsSize, theme.accent, { weight: 700 });
-        text("抽", x + pad + width(pullsText, pullsSize, 700) + 8, y + 130, 26, theme.muted);
-        const average = ["平均", pool.average?.toFixed(1) ?? "—"];
+        text(t("pullUnit"), x + pad + width(pullsText, pullsSize, 700) + 8, y + 130, 26, theme.muted);
+        const average = [t("average"), pool.average?.toFixed(1) ?? "—"];
         const stats = pool.limitedCount === null
             ? [[pool.topLabel, `${pool.topCount}`], average]
-            : pool.targetLabel === "限定"
-                ? [["限定", `${pool.limitedCount}`], [pool.topLabel, `${pool.topCount}`], average]
-                : [[pool.topLabel, `${pool.topCount}`], ["限定", `${pool.limitedCount}`], average];
+            : pool.targetLabel !== "S"
+                ? [[t("limited"), `${pool.limitedCount}`], [pool.topLabel, `${pool.topCount}`], average]
+                : [[pool.topLabel, `${pool.topCount}`], [t("limited"), `${pool.limitedCount}`], average];
         const statsX = x + pad + inner * 0.44, cell = inner * 0.56 / 3;
         stats.forEach(([label, value], index) => {
             text(label, statsX + index * cell, y + 92, 21, theme.muted);
@@ -210,32 +220,32 @@ window.nteShare = (() => {
 
         let cursor = y + 178;
         if (pool.limitedPity) {
-            pityMeter(pool.limitedPity, "已墊（距上次限定）", x + pad, cursor, inner);
+            pityMeter(pool.limitedPity, t("pityLimited"), x + pad, cursor, inner);
             cursor += 56;
         }
         if (pool.pity) {
-            pityMeter(pool.pity, `已墊（距上次 ${pool.topLabel}）`, x + pad, cursor, inner);
+            pityMeter(pool.pity, t("pitySince", pool.topLabel), x + pad, cursor, inner);
             cursor += 56;
         }
 
         const exact = pool.rewards.filter(reward => !reward.atLeast);
         const stripH = 84;
         const chipsBottom = y + h - pad + 8 - (exact.length > 0 ? stripH + 12 : 0);
-        text(`${pool.targetLabel} 歷程（新到舊，數字為抽數）`, x + pad, cursor + 4, 21, theme.muted, { max: inner });
+        text(t("historySmall", pool.targetLabel), x + pad, cursor + 4, 21, theme.muted, { max: inner });
         chips(pool.rewards, x + pad, cursor + 18, inner, chipsBottom);
         if (exact.length > 0) {
             const fastest = exact.reduce((best, reward) => reward.pulls < best.pulls ? reward : best);
             const slowest = exact.reduce((worst, reward) => reward.pulls >= worst.pulls ? reward : worst);
             const half = (inner - 10) / 2, stripY = y + h - pad + 8 - stripH;
-            extreme("最快", fastest, x + pad, stripY, half, stripH);
-            extreme("最慢", slowest, x + pad + half + 10, stripY, half, stripH);
+            extreme(t("fastest"), fastest, x + pad, stripY, half, stripH);
+            extreme(t("slowest"), slowest, x + pad + half + 10, stripY, half, stripH);
         }
     }
 
     function extreme(label, reward, x, y, w, h) {
         box(x, y, w, h, 12, theme.surface2);
         text(label, x + 16, y + 34, 22, theme.muted);
-        const value = `${reward.pulls} 抽`;
+        const value = t("pulls", reward.pulls);
         text(value, x + w - 16, y + 34, 26, theme.text, { weight: 700, align: "right" });
         text(reward.name, x + 16, y + 68, 23, theme.text, { max: w - 32 });
     }
@@ -281,7 +291,7 @@ window.nteShare = (() => {
         });
         if (clipped) {
             const { cx, cy } = place(shown.length);
-            text(`還有 ${rewards.length - shown.length} 個`, cx + cell / 2, cy + height / 2 + 8, 22, theme.muted, { align: "center" });
+            text(t("more", rewards.length - shown.length), cx + cell / 2, cy + height / 2 + 8, 22, theme.muted, { align: "center" });
         }
     }
 
@@ -289,16 +299,16 @@ window.nteShare = (() => {
     function drawLuck(card, pool, w, h) {
         const margin = 72;
         background(w, h);
-        text(pool ? `${pool.label} 運氣` : "NTE 抽卡運氣", margin, 104, 44, theme.text, { weight: 700, max: w - margin * 2 - 260 });
+        text(pool ? t("poolLuck", pool.label) : t("luckTitle"), margin, 104, 44, theme.text, { weight: 700, max: w - margin * 2 - 260 });
         const facts = pool
-            ? [pool.context, period(pool.firstDate, pool.lastDate), `${number(pool.totalPulls)} 抽`]
-            : [period(card.firstDate, card.lastDate), `${number(card.totalPulls)} 抽`];
+            ? [pool.context, period(pool.firstDate, pool.lastDate), t("pulls", number(pool.totalPulls))]
+            : [period(card.firstDate, card.lastDate), t("pulls", number(card.totalPulls))];
         if (card.maskedUid) facts.push(`UID ${card.maskedUid}`);
-        text(facts.filter(Boolean).join("・"), margin, 146, 26, theme.muted, { max: w - margin * 2 });
+        text(joined(facts), margin, 146, 26, theme.muted, { max: w - margin * 2 });
 
         const luck = pool ? pool.luck : card.overall;
         if (!luck) {
-            text(pool?.luckNote ?? "尚無紀錄", w / 2, h / 2, 44, theme.muted, { align: "center" });
+            text(pool?.luckNote ?? t("noRecords"), w / 2, h / 2, 44, theme.muted, { align: "center" });
             footer(card, w, h, margin, "");
             return;
         }
@@ -306,8 +316,8 @@ window.nteShare = (() => {
         tag(luck.label, luck.tier, margin, 182, size);
         const tagWidth = width(luck.label, size, 700) + size * 1.44;
         text(signed(luck.sigma), margin + tagWidth + 36, 268, 72, theme.text, { weight: 700 });
-        text(`同抽數理論上${luck.topText}`, margin + tagWidth + 38, 318, 30, theme.muted);
-        text(`實際 ${luck.hits} 個，期望 ${luck.expected.toFixed(1)} ± ${luck.standardDeviation.toFixed(1)} 個`, margin, 412, 32, theme.text);
+        text(t("theory", luck.topText), margin + tagWidth + 38, 318, 30, theme.muted);
+        text(t("actual", luck.hits, luck.expected.toFixed(1), luck.standardDeviation.toFixed(1)), margin, 412, 32, theme.text);
 
         bell(luck.sigma, luck.tier, margin, 440, w - margin * 2, 300, card.tierLabels);
 
@@ -319,14 +329,14 @@ window.nteShare = (() => {
             draw(y);
         };
         if (pool) {
-            const target = pool.kind === "ArcMiracleBox" ? "限定" : "S";
+            const target = pool.kind === "ArcMiracleBox" ? t("limited") : "S";
             const meter = pool.limitedPity ?? pool.pity;
             const values = [
-                ["總抽數", `${number(pool.totalPulls)} 抽`],
-                [`${target} 數量`, `${luck.hits} 個`],
-                ["已墊", pool.context
-                    ? `開始 ${pool.carriedPulls} 抽・結束 ${pool.endedPulls} 抽`
-                    : meter ? `${meter.isLowerBound ? "至少 " : ""}${meter.current} / ${meter.threshold} 抽` : "—"],
+                [t("totalPulls"), t("pulls", number(pool.totalPulls))],
+                [t("countOf", target), t("items", luck.hits)],
+                [t("carried"), pool.context
+                    ? t("carriedRange", pool.carriedPulls, pool.endedPulls)
+                    : meter ? t("meter", atLeast(meter.current, meter.isLowerBound), meter.threshold) : "—"],
             ];
             values.forEach(([label, value], index) => row(index, label, y =>
                 text(value, w - margin - 24, y + 41, 28, theme.text, { weight: 600, align: "right" })));
@@ -334,15 +344,15 @@ window.nteShare = (() => {
             card.pools.forEach((item, index) => row(index, item.label, y => {
                 const score = item.luck;
                 const detail = score
-                    ? `${score.hits} 個／期望 ${score.expected.toFixed(1)}・${signed(score.sigma)}・${score.topText}`
-                    : item.totalPulls > 0 ? `${number(item.totalPulls)} 抽` : "";
+                    ? t("poolLuckLine", score.hits, score.expected.toFixed(1), signed(score.sigma), score.topText)
+                    : item.totalPulls > 0 ? t("pulls", number(item.totalPulls)) : "";
                 const tagLabel = score?.label ?? item.luckNote ?? "—";
                 const tagW = width(tagLabel, 24, 700) + 24 * 1.44;
                 text(detail, w - margin - 20 - tagW - 28, y + 41, 26, theme.muted, { align: "right" });
                 poolTag(item, w - margin - 20, y + 12, 24);
             }));
         }
-        footer(card, w, h, margin, "前 N% 歐是理論排序，不是跟玩家比較。");
+        footer(card, w, h, margin, t("footerLuck"));
     }
 
     /** The bell of outcomes for this many pulls, shaded by tier, with the player marked. */
@@ -387,7 +397,7 @@ window.nteShare = (() => {
         ctx.arc(markX, markTop, 9, 0, Math.PI * 2);
         ctx.fill();
         const onLeft = markX > x + w * 0.72;
-        text(`你在這裡・${labels[tier]}`, markX + (onLeft ? -18 : 18), labelY, 26, theme.text, { weight: 700, align: onLeft ? "right" : "left" });
+        text(t("youAreHere", labels[tier]), markX + (onLeft ? -18 : 18), labelY, 26, theme.text, { weight: 700, align: onLeft ? "right" : "left" });
     }
 
     function drawPool(card, pool, w, h) {
@@ -397,28 +407,29 @@ window.nteShare = (() => {
         if (pool.luck) tag(pool.luck.label, pool.luck.tier, w - margin, 54, 40, { right: true });
         else if (pool.luckNote) note(pool.luckNote, w - margin, 62, 30, { right: true });
         const facts = [pool.context, period(pool.firstDate, pool.lastDate)];
-        if (pool.luck) facts.push(`${pool.luck.hits} 個／期望 ${pool.luck.expected.toFixed(1)} ± ${pool.luck.standardDeviation.toFixed(1)}（${signed(pool.luck.sigma)}，${pool.luck.topText}）`);
+        if (pool.luck) facts.push(t("poolFacts", pool.luck.hits, pool.luck.expected.toFixed(1), pool.luck.standardDeviation.toFixed(1), signed(pool.luck.sigma), pool.luck.topText));
         if (card.maskedUid) facts.push(`UID ${card.maskedUid}`);
         // A smaller line beats cutting off the end of it.
-        const line = facts.filter(Boolean).join("・");
+        const line = joined(facts);
         let factsSize = 25;
         while (factsSize > 19 && width(line, factsSize) > w - margin * 2) factsSize--;
         text(line, margin, 150, factsSize, theme.muted, { max: w - margin * 2 });
 
         if (pool.totalPulls === 0) {
-            text("尚無紀錄", w / 2, h / 2, 44, theme.muted, { align: "center" });
+            text(t("noRecords"), w / 2, h / 2, 44, theme.muted, { align: "center" });
             footer(card, w, h, margin, "");
             return;
         }
 
         const countS = [pool.topLabel, `${pool.topCount}`];
-        const countLimited = ["限定", `${pool.limitedCount}`];
+        const countLimited = [t("limited"), `${pool.limitedCount}`];
+        const targetsLimited = pool.targetLabel !== "S";
         const tiles = [
-            ["總抽數", number(pool.totalPulls)],
+            [t("totalPulls"), number(pool.totalPulls)],
             ...(pool.limitedCount === null
-                ? [countS, ["最短／最長", `${pool.shortest ?? "—"}／${pool.longest ?? "—"}`]]
-                : pool.targetLabel === "限定" ? [countLimited, countS] : [countS, countLimited]),
-            [`平均${pool.targetLabel === "限定" ? "每限定" : "間隔"}`, pool.average?.toFixed(1) ?? "—"],
+                ? [countS, [t("range"), t("rangeValue", pool.shortest ?? "—", pool.longest ?? "—")]]
+                : targetsLimited ? [countLimited, countS] : [countS, countLimited]),
+            [targetsLimited ? t("averageLimited") : t("averageInterval"), pool.average?.toFixed(1) ?? "—"],
         ];
         const gap = 14, tileW = (w - margin * 2 - gap * 3) / 4, tileY = 178, tileH = 122;
         tiles.forEach(([label, value], index) => {
@@ -430,27 +441,27 @@ window.nteShare = (() => {
 
         let cursor = tileY + tileH + 44;
         if (pool.limitedPity) {
-            pityMeter(pool.limitedPity, "已墊（距上次限定）", margin, cursor, w - margin * 2);
+            pityMeter(pool.limitedPity, t("pityLimited"), margin, cursor, w - margin * 2);
             cursor += 58;
         }
         if (pool.pity) {
-            pityMeter(pool.pity, `已墊（距上次 ${pool.topLabel}）`, margin, cursor, w - margin * 2);
+            pityMeter(pool.pity, t("pitySince", pool.topLabel), margin, cursor, w - margin * 2);
             cursor += 58;
         }
 
         if (pool.context) {
-            const target = pool.kind === "ArcMiracleBox" ? "（距上次限定）" : "（距上次 S）";
-            text(`開始已墊 ${pool.carriedPulls} 抽，結束已墊 ${pool.endedPulls} 抽${target}`, margin, cursor, 27, theme.text, { weight: 600 });
+            const sentence = pool.kind === "ArcMiracleBox" ? "carriedSentenceLimited" : "carriedSentenceTop";
+            text(t(sentence, pool.carriedPulls, pool.endedPulls), margin, cursor, 27, theme.text, { weight: 600 });
             cursor += 44;
         }
-        text(`${pool.targetLabel} 出貨歷程`, margin, cursor + 18, 32, theme.text, { weight: 700 });
+        text(t("historyTitle", pool.targetLabel), margin, cursor + 18, 32, theme.text, { weight: 700 });
         const hasLimited = pool.targetLabel === "S" && pool.rewards.some(reward => reward.limited);
         if (hasLimited) {
             box(w - margin - 78, cursor - 2, 22, 22, 5, GOLD);
-            text("限定", w - margin, cursor + 16, 22, theme.muted, { align: "right" });
+            text(t("limited"), w - margin, cursor + 16, 22, theme.muted, { align: "right" });
         }
         bars(pool, margin, cursor + 40, w - margin * 2, h - 70 - (cursor + 40));
-        footer(card, w, h, margin, pool.context ? "新到舊；抽數與期望都含開始已墊的抽數。" : "新到舊；≥ 表示更早的抽數可能不在紀錄內。");
+        footer(card, w, h, margin, pool.context ? t("footerEvent") : t("footerPool"));
     }
 
     function bars(pool, x, y, w, h) {
@@ -480,10 +491,10 @@ window.nteShare = (() => {
             ctx.globalAlpha = 0.55;
             ctx.fillRect(at - 1, y - 4, 2, chartBottom - y + 4);
             ctx.globalAlpha = 1;
-            text(`第 ${rise} 抽起機率上升`, at, y - 10, 19, theme.muted, { align: "center" });
+            text(t("rise", rise), at, y - 10, 19, theme.muted, { align: "center" });
         }
         if (clipped) {
-            text(`還有 ${pool.rewards.length - count} 個較舊的 ${pool.targetLabel}`, x, chartBottom + 26, 23, theme.muted);
+            text(t("older", pool.rewards.length - count, pool.targetLabel), x, chartBottom + 26, 23, theme.muted);
         }
     }
 
@@ -494,8 +505,12 @@ window.nteShare = (() => {
         return Math.max(POOL_MIN_HEIGHT, Math.min(POOL_MAX_HEIGHT, needed));
     }
 
-    /** The luck template shows overall luck when wholeAccount is set, and the selection otherwise. */
-    function draw(canvas, card, template, themeName, wholeAccount) {
+    /**
+     * The luck template shows overall luck when wholeAccount is set, and the selection otherwise.
+     * The text comes from the app, so the image follows the interface language.
+     */
+    function draw(canvas, card, template, themeName, wholeAccount, wording) {
+        words = wording ?? {};
         const [w, h] = template === "pool" ? [POOL_WIDTH, poolHeight(card.selected)] : SIZES[template];
         canvas.width = w;
         canvas.height = h;

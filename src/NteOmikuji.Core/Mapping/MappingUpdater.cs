@@ -1,4 +1,5 @@
 using System.Net;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Mapping;
 
@@ -42,7 +43,7 @@ public sealed class MappingUpdater(HttpClient http, string baseUrl = MappingUpda
         }
         catch (OperationCanceledException exception) when (!token.IsCancellationRequested)
         {
-            throw new HttpRequestException("下載逾時。", exception);
+            throw new HttpRequestException(UiText.Current["error.timeout"], exception);
         }
     }
 
@@ -65,7 +66,7 @@ public sealed class MappingUpdater(HttpClient http, string baseUrl = MappingUpda
             }
             catch (IOException exception)
             {
-                throw new HttpRequestException($"下載 {name} 時連線中斷。", exception);
+                throw new HttpRequestException(UiText.Current["error.connection", name], exception);
             }
         }
         return new MappingDownload(files, missing);
@@ -81,7 +82,7 @@ public sealed class MappingUpdater(HttpClient http, string baseUrl = MappingUpda
         {
             if (buffer.Length + read > MaxFileBytes)
             {
-                throw new InvalidDataException($"下載的 {name} 超過大小上限。");
+                throw new InvalidDataException(UiText.Current["error.tooLarge", name]);
             }
             buffer.Write(chunk, 0, read);
         }

@@ -11,13 +11,25 @@
 
 <body>
 
-    <div id="app">載入中…</div>
+    <div id="app"><span data-zh="載入中…" data-en="Loading…"></span></div>
 
     <div id="blazor-error-ui">
-        發生未預期的錯誤。
-        <a href="" class="reload">重新載入</a>
+        <span data-zh="發生未預期的錯誤。" data-en="An unexpected error occurred."></span>
+        <a href="" class="reload" data-zh="重新載入" data-en="Reload"></a>
         <a class="dismiss">🗙</a>
     </div>
+
+    <script>
+        // The chosen language is not known until the app starts, so this text follows Windows.
+        window.nteSetLanguage = code => { document.documentElement.lang = code; };
+        (() => {
+            const chinese = /^zh/i.test(navigator.language);
+            document.documentElement.lang = chinese ? "zh-Hant" : "en";
+            for (const element of document.querySelectorAll("[data-zh]")) {
+                element.textContent = chinese ? element.dataset.zh : element.dataset.en;
+            }
+        })();
+    </script>
 
     <script src="share.js"></script>
     <script src="_framework/blazor.webview.js" autostart="false"></script>

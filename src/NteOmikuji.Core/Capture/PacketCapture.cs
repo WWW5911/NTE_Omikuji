@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Capture;
 
@@ -18,11 +19,11 @@ public enum CaptureBackendKind
 public class CaptureUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
 
 /// <summary>Npcap is optional, so its absence is normal rather than a fallback worth reporting.</summary>
-public sealed class NpcapNotInstalledException(Exception inner) : CaptureUnavailableException("找不到 Npcap。", inner);
+public sealed class NpcapNotInstalledException(Exception inner) : CaptureUnavailableException(UiText.Current["error.npcapMissing"], inner);
 
 /// <summary>Raw capture was refused because this process is not elevated.</summary>
 public sealed class CaptureRequiresElevationException(Exception inner)
-    : CaptureUnavailableException("原始封包擷取需要系統管理員權限。", inner);
+    : CaptureUnavailableException(UiText.Current["error.needsAdmin"], inner);
 
 public sealed record CaptureStatistics(uint Received, uint Dropped, uint InterfaceDropped);
 
@@ -168,7 +169,7 @@ public sealed class RawSocketCapture : IPacketCapture
             {
                 throw new CaptureRequiresElevationException(exception);
             }
-            throw new CaptureUnavailableException($"無法開啟原始封包擷取：{exception.Message}", exception);
+            throw new CaptureUnavailableException(UiText.Current["error.rawSocket", exception.Message], exception);
         }
     }
 
@@ -370,7 +371,7 @@ public sealed partial class NpcapCapture : IPacketCapture
         {
             pcap_freealldevs(devices);
         }
-        throw new CaptureUnavailableException($"沒有 Npcap 裝置擁有本機位址 {localIp}。");
+        throw new CaptureUnavailableException(UiText.Current["error.noNpcapDevice", localIp]);
     }
 
     private static ReadOnlySpan<byte> Ipv4Frame(ReadOnlySpan<byte> frame, int datalink)

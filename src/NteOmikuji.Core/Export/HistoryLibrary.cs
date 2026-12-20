@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using NteOmikuji.Core.Import;
 using NteOmikuji.Core.Mapping;
 using NteOmikuji.Core.Protocol;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Export;
 
@@ -89,7 +90,7 @@ public sealed class HistoryLibrary(string folder)
             catch (Exception exception) when (exception is InvalidDataException or KeyNotFoundException or InvalidOperationException or FormatException or IOException)
             {
                 _unreadable.Add(path);
-                issues.Add($"{Path.GetFileName(path)} 無法讀取：{exception.Message}");
+                issues.Add(UiText.Current["error.unreadable", Path.GetFileName(path), exception.Message]);
             }
         }
         return issues;

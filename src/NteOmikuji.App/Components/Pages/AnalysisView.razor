@@ -6,8 +6,8 @@
             <h2 class="page-title" id="pool-title">@Title</h2>
             @if (_data.TotalPulls > 0)
             {
-                <LuckTag Score="_data.Luck" Id="luck-pool" Fallback="無法判定"
-                         FallbackReason="紀錄不完整或有活動未設定，暫時無法判定" />
+                <LuckTag Score="_data.Luck" Id="luck-pool" Fallback="@L["common.undetermined"]"
+                         FallbackReason="@L["common.undeterminedReason"]" />
                 @if (_data.Luck is { } luck)
                 {
                     <span class="luck-detail" id="luck-pool-detail">@LuckTag.Describe(luck)</span>
@@ -15,49 +15,49 @@
             }
         </div>
         <div class="actions">
-            <span class="hint">範圍 @_data.FirstDate 至 @_data.LastDate</span>
+            <span class="hint">@L["analysis.range", _data.FirstDate, _data.LastDate]</span>
             @if (OnShare.HasDelegate && _data.TotalPulls > 0)
             {
-                <button id="share-this" @onclick="() => OnShare.InvokeAsync()">分享抽卡</button>
-                <button id="share-luck" @onclick="() => OnShareLuck.InvokeAsync()">分享運氣</button>
+                <button id="share-this" @onclick="() => OnShare.InvokeAsync()">@L["analysis.share"]</button>
+                <button id="share-luck" @onclick="() => OnShareLuck.InvokeAsync()">@L["analysis.shareLuck"]</button>
             }
         </div>
     </div>
     @if (_data.TotalPulls == 0)
     {
-        <p class="no-match">這個卡池還沒有抽取紀錄。</p>
+        <p class="no-match">@L["analysis.empty"]</p>
     }
     else
     {
         @if (_data.HasExcessPointsRewards)
         {
-            <div class="alert" id="old-decoding" role="status">這份紀錄的集點贈禮比遊戲實際給的多，可能有抽數被舊版誤判，以下的抽數與間隔會不準。重新擷取一次歷史紀錄即可更正。</div>
+            <div class="alert" id="old-decoding" role="status">@L["analysis.oldDecoding"]</div>
         }
         @if (EventId is not null && _data.CarriedPulls > 0)
         {
-            <p class="hint" id="carried-note">這期開始時已墊 @_data.CarriedPulls 抽（距上次@(LimitedAt is null ? " S" : "限定")），運氣的期望已把這些算進去。</p>
+            <p class="hint" id="carried-note">@L["analysis.carried", _data.CarriedPulls, SinceTarget]</p>
         }
         @if (EventId is not null)
         {
-            <p class="hint" id="ended-note">這期結束時已墊 @_data.EndedPulls 抽（距上次@(LimitedAt is null ? " S" : "限定")）。</p>
+            <p class="hint" id="ended-note">@L["analysis.ended", _data.EndedPulls, SinceTarget]</p>
         }
         @if (_events.Count > 0)
         {
             <section class="chart" id="event-luck">
-                <h3>各期運氣</h3>
+                <h3>@L["analysis.eventsTitle"]</h3>
                 <div class="table-scroll">
                     <table class="summary">
                         <thead>
                             <tr>
-                                <th>活動</th>
-                                <th class="num">抽數</th>
-                                <th class="num">開始已墊</th>
-                                <th class="num">結束已墊</th>
-                                <th class="num">@(LimitedAt is null ? "S" : "限定")</th>
-                                <th class="num">期望</th>
+                                <th>@L["analysis.colEvent"]</th>
+                                <th class="num">@L["analysis.colPulls"]</th>
+                                <th class="num">@L["analysis.colCarried"]</th>
+                                <th class="num">@L["analysis.colEnded"]</th>
+                                <th class="num">@(LimitedAt is null ? "S" : Labels.Limited)</th>
+                                <th class="num">@L["analysis.colExpected"]</th>
                                 <th class="num">σ</th>
-                                <th class="num">排名</th>
-                                <th>運氣</th>
+                                <th class="num">@L["analysis.colRank"]</th>
+                                <th>@L["analysis.colLuck"]</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -72,81 +72,81 @@
                                     <td class="num">@(data.Luck is { } score ? $"{score.Expected:0.0} ± {score.StandardDeviation:0.0}" : "—")</td>
                                     <td class="num">@(data.Luck?.Sigma.ToString("+0.00;-0.00;0.00") ?? "—")</td>
                                     <td class="num">@(data.Luck?.TopText ?? "—")</td>
-                                    <td><LuckTag Score="data.Luck" Fallback="無法判定" /></td>
+                                    <td><LuckTag Score="data.Luck" Fallback="@L["common.undetermined"]" /></td>
                                 </tr>
                             }
                         </tbody>
                     </table>
                 </div>
-                <p class="hint">已墊是距上次@(LimitedAt is null ? " S" : "限定")的抽數。保底會跨期延續，所以每期的期望都從開始已墊的抽數算起。排名是同樣抽數下所有可能結果的理論排序，不是跟其他玩家比較。各期不能相加成整體運氣，整體請看頁面上方的標籤。</p>
+                <p class="hint">@L["analysis.eventsHint", SinceTarget]</p>
             </section>
         }
         @if (EventId is null && History.Pool.Kind != HistoryKind.Permanent && History.Rows.All(row => row.EventId is null))
         {
-            <p class="hint" id="no-events">這份紀錄沒有活動資訊，所以無法分期查看。重新擷取一次就會在左側列出各期。</p>
+            <p class="hint" id="no-events">@L["analysis.noEvents"]</p>
         }
         <div class="tiles">
             @if (EventId is null)
             {
                 <div class="tile hero">
-                    <span>距上次 S</span>
+                    <span>@L["overview.since", "S"]</span>
                     <strong id="since-top">@_data.PullsSinceTopRank</strong>
-                    <small>@(_data.TopRankPity is { } pity ? $"/ {pity.Threshold} 抽" : "抽")</small>
+                    <small>@(_data.TopRankPity is { } pity ? L["pity.of", pity.Threshold] : L["common.pullUnit"])</small>
                 </div>
             }
-            <div class="tile"><span>總抽數</span><strong id="total-pulls">@_data.TotalPulls.ToString("N0")</strong></div>
-            <div class="tile"><span>S 數量</span><strong id="top-count">@_data.TopRankCount</strong></div>
-            <div class="tile"><span>S 比例</span><strong>@Percent(_data.TopRankRate)</strong></div>
-            <div class="tile"><span>S 平均間隔</span><strong id="average">@(_data.AverageInterval?.ToString("0.0") ?? "—")</strong></div>
-            <div class="tile"><span>S 間隔中位數</span><strong id="median">@(_data.MedianInterval?.ToString("0.#") ?? "—")</strong></div>
+            <div class="tile"><span>@L["analysis.tileTotal"]</span><strong id="total-pulls">@_data.TotalPulls.ToString("N0")</strong></div>
+            <div class="tile"><span>@L["analysis.tileTopCount"]</span><strong id="top-count">@_data.TopRankCount</strong></div>
+            <div class="tile"><span>@L["analysis.tileTopRate"]</span><strong>@Percent(_data.TopRankRate)</strong></div>
+            <div class="tile"><span>@L["analysis.tileAverage"]</span><strong id="average">@(_data.AverageInterval?.ToString("0.0") ?? "—")</strong></div>
+            <div class="tile"><span>@L["analysis.tileMedian"]</span><strong id="median">@(_data.MedianInterval?.ToString("0.#") ?? "—")</strong></div>
             @if (_data.TopRanksBeforeRise is { } early && RisesFrom is { } rise)
             {
-                <div class="tile"><span>@rise 抽前出 S</span><strong id="before-rise">@early 次</strong></div>
+                <div class="tile"><span>@L["analysis.tileBeforeRise", rise]</span><strong id="before-rise">@L["common.times", early]</strong></div>
             }
-            <div class="tile"><span>最短 / 最長</span><strong>@(_data.ShortestInterval?.ToString() ?? "—") / @(_data.LongestInterval?.ToString() ?? "—")</strong></div>
+            <div class="tile"><span>@L["analysis.tileRange"]</span><strong>@(_data.ShortestInterval?.ToString() ?? "—") / @(_data.LongestInterval?.ToString() ?? "—")</strong></div>
             @if (_data.LimitedCount > 0 && LimitedAt is null)
             {
-                <div class="tile"><span>S 限定數量</span><strong id="limited-count">@_data.LimitedCount</strong></div>
+                <div class="tile"><span>@L["analysis.tileLimitedCount"]</span><strong id="limited-count">@_data.LimitedCount</strong></div>
             }
         </div>
         @if (LimitedAt is { } guaranteeAt && _data.TopRankCount > 0)
         {
             <div class="tiles" id="limited-stats">
-                <div class="tile"><span>S 限定數量</span><strong id="limited-count">@_data.LimitedCount</strong></div>
+                <div class="tile"><span>@L["analysis.tileLimitedCount"]</span><strong id="limited-count">@_data.LimitedCount</strong></div>
                 @if (EventId is null && _data.PullsSinceLimited is { } sinceLimited)
                 {
-                    <div class="tile"><span>距上次限定</span><strong id="since-limited">@sinceLimited</strong></div>
+                    <div class="tile"><span>@L["overview.sinceLimited"]</span><strong id="since-limited">@sinceLimited</strong></div>
                 }
-                <div class="tile"><span>非限定 S</span><strong id="off-event">@(_data.TopRankCount - _data.LimitedCount)</strong></div>
-                <div class="tile"><span>@guaranteeAt 抽保底觸發</span><strong id="guaranteed">@_data.GuaranteedLimitedCount 次</strong></div>
+                <div class="tile"><span>@L["analysis.tileOffEvent"]</span><strong id="off-event">@(_data.TopRankCount - _data.LimitedCount)</strong></div>
+                <div class="tile"><span>@L["analysis.tileGuaranteed", guaranteeAt]</span><strong id="guaranteed">@L["common.times", _data.GuaranteedLimitedCount]</strong></div>
                 <div class="tile">
-                    <span>限定比例（不含保底）</span>
+                    <span>@L["analysis.tileLimitedRate"]</span>
                     <strong id="observed-rate">@Percent(_data.ObservedLimitedRate)</strong>
-                    <small>規則 @(History.Pool.Pity!.LimitedChance?.ToString("0%"))</small>
+                    <small>@L["analysis.tileRule", History.Pool.Pity!.LimitedChance?.ToString("0%")]</small>
                 </div>
             </div>
         }
         <p class="hint">
-            S 指設定裡歸類為 S 角色、S 弧盤及其限定的項目；時裝、載具外觀與滑翔翼只統計，不影響間隔。
-            @(EventId is null ? "" : "這裡的總抽數只算這一期，每次 S 花的抽數則包含從前幾期累積過來的。")
-            最舊一筆 S 之前的紀錄可能超出遊戲保留範圍，因此標為「至少」且不計入平均。
+            @L["analysis.hintTop"]
+            @(EventId is null ? "" : L["analysis.hintEvent"])
+            @L["analysis.hintAtLeast"]
         </p>
 
         <div class="chart-grid">
             @if (LimitedAt is { } limitAt && LimitedPulls.Count > 0)
             {
                 <section class="chart wide" id="limited-section">
-                    <h3>每次限定花了幾抽</h3>
-                    <p class="hint">長條的滿格是 @limitAt 抽。計數跨活動累積，抽到其他 S 不會歸零。</p>
+                    <h3>@L["analysis.limitedTitle"]</h3>
+                    <p class="hint">@L["analysis.limitedHint", limitAt]</p>
                     <ol class="interval-list" id="limited-intervals">
                         @foreach (var pull in LimitedPulls)
                         {
                             <li>
                                 <span class="interval-name" title="@pull.RewardId">@pull.Name</span>
-                                <span class="interval-tag">@(pull.IsGuaranteed ? $"{limitAt} 抽保底" : "機率抽中")</span>
+                                <span class="interval-tag">@(pull.IsGuaranteed ? L["analysis.guaranteed", limitAt] : L["analysis.byChance"])</span>
                                 <span class="interval-track">
                                     <span class="interval-bar limited" style="width:@Width(pull.LimitedSpent ?? 0, limitAt)"></span>
-                                    <span class="interval-value">@(pull.IsLimitedLowerBound ? "至少 " : "")@pull.LimitedSpent</span>
+                                    <span class="interval-value">@(pull.IsLimitedLowerBound ? L["common.atLeast", pull.LimitedSpent] : pull.LimitedSpent?.ToString())</span>
                                 </span>
                                 <span class="interval-date">@pull.Timestamp[..Math.Min(10, pull.Timestamp.Length)]</span>
                             </li>
@@ -156,14 +156,14 @@
             }
 
             <section class="chart wide">
-                <h3>每次 S 花了幾抽</h3>
+                <h3>@L["analysis.topTitle"]</h3>
                 @if (RisesFrom is { } line)
                 {
-                    <p class="hint" id="rise-legend">虛線是第 @line 抽，從這裡起出 S 的機率上升。</p>
+                    <p class="hint" id="rise-legend">@L["analysis.riseLegend", line]</p>
                 }
                 @if (_data.TopRankPulls.Count == 0)
                 {
-                    <p class="no-match">尚未抽到 S。</p>
+                    <p class="no-match">@L["analysis.noTop"]</p>
                 }
                 else
                 {
@@ -172,10 +172,10 @@
                         {
                             <li>
                                 <span class="interval-name" title="@pull.RewardId">@pull.Name</span>
-                                <span class="interval-tag">@pull.FocusLabel@(pull.Source is { } source ? $"・{source}" : "")</span>
+                                <span class="interval-tag">@(pull.Source is { } source ? L["common.joined", pull.FocusLabel, source] : pull.FocusLabel)</span>
                                 <span class="interval-track">
                                     <span class="@(pull.IsLimited ? "interval-bar limited" : "interval-bar")" style="width:@Width(pull.PullsSpent, _maxInterval)"></span>
-                                    <span class="interval-value">@(pull.IsLowerBound ? "至少 " : "")@pull.PullsSpent</span>
+                                    <span class="interval-value">@(pull.IsLowerBound ? L["common.atLeast", pull.PullsSpent] : pull.PullsSpent.ToString())</span>
                                 </span>
                                 <span class="interval-date">@pull.Timestamp[..Math.Min(10, pull.Timestamp.Length)]</span>
                             </li>
@@ -187,19 +187,19 @@
             @if (_data.IntervalHistogram is { Count: > 0 } histogram && histogram.Any(bucket => bucket.Count > 0))
             {
                 <section class="chart" id="interval-histogram">
-                    <h3>S 間隔分布</h3>
-                    <ColumnChart Buckets="histogram" Unit="次" />
+                    <h3>@L["analysis.histogramTitle"]</h3>
+                    <ColumnChart Buckets="histogram" Unit="@L["common.timesUnit"]" />
                 </section>
             }
 
             <FocusBreakdown Data="_data" />
 
             <section class="chart">
-                <h3>稀有度組成（含道具）</h3>
+                <h3>@L["analysis.rarityTitle"]</h3>
                 <div class="stack" role="img" aria-label="@RarityText">
                     @foreach (var (bucket, index) in _data.RarityMix.Where(bucket => bucket.Count > 0).Select((bucket, index) => (bucket, index)))
                     {
-                        <span class="@($"stack-part tier-{TierClass(bucket.Label)}")" style="flex-grow:@bucket.Count" title="@bucket.Label：@bucket.Count 抽"></span>
+                        <span class="@($"stack-part tier-{TierClass(bucket.Label)}")" style="flex-grow:@bucket.Count" title="@L["common.labelValue", bucket.Label, L["common.pulls", bucket.Count]]"></span>
                     }
                 </div>
                 <ul class="legend">
@@ -213,18 +213,18 @@
             @if (_data.DiceRolls.Count > 0)
             {
                 <section class="chart">
-                    <h3>骰子點數分布</h3>
-                    <ColumnChart Buckets="_data.DiceRolls" Unit="次" />
+                    <h3>@L["analysis.diceTitle"]</h3>
+                    <ColumnChart Buckets="_data.DiceRolls" Unit="@L["common.timesUnit"]" />
                 </section>
             }
 
             <section class="chart @(_data.DiceRolls.Count == 0 ? "" : "wide")">
-                <h3>每@(_data.TimeUnit)抽數</h3>
-                <ColumnChart Buckets="_data.PullsOverTime" Unit="抽" />
+                <h3>@L["analysis.perTime", _data.TimeUnit]</h3>
+                <ColumnChart Buckets="_data.PullsOverTime" Unit="@L["common.pullUnit"]" />
             </section>
 
             <section class="chart">
-                <h3>最常獲得</h3>
+                <h3>@L["analysis.mostCommon"]</h3>
                 <ol class="rank-list">
                     @foreach (var bucket in _data.TopRewards)
                     {
@@ -242,7 +242,7 @@
             @if (_data.ResultKinds.Count > 0)
             {
                 <section class="chart">
-                    <h3>結果類型</h3>
+                    <h3>@L["analysis.resultKinds"]</h3>
                     <table class="mini">
                         <tbody>
                             @foreach (var bucket in _data.ResultKinds)
@@ -300,7 +300,9 @@
         ? $"--rise:{(100.0 * rise / _maxInterval).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}%"
         : null;
 
-    private string RarityText => string.Join("、", _data.RarityMix.Select(bucket => $"{bucket.Label} {bucket.Count} 抽"));
+    private string RarityText => Labels.List(_data.RarityMix.Select(bucket => $"{bucket.Label} {L["common.pulls", bucket.Count]}"));
+
+    private string SinceTarget => LimitedAt is null ? L["analysis.sinceS"] : L["analysis.sinceLimited"];
 
     protected override void OnParametersSet()
     {
@@ -318,12 +320,13 @@
     private static string Width(int value, int max) =>
         $"{Math.Max(1.5, 100.0 * value / Math.Max(1, max)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}%";
 
-    private static string TierClass(string label) => label switch
-    {
-        HistoryAnalyzer.TopRankTargets => "s",
-        HistoryAnalyzer.TopRankOthers => "s2",
-        "A" => "a",
-        "B" => "b",
-        _ => "none",
-    };
+    private static string TierClass(string label) =>
+        label == HistoryAnalyzer.TopRankTargets ? "s"
+        : label == HistoryAnalyzer.TopRankOthers ? "s2"
+        : label switch
+        {
+            "A" => "a",
+            "B" => "b",
+            _ => "none",
+        };
 }

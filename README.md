@@ -52,6 +52,7 @@ README 裡的畫面都使用模擬資料。
 | 新獎勵 | 保留遊戲原字串，排在最上面並標示「未對應」 | 在 **獎勵與卡池設定** 填名稱、稀有度和關注類別 |
 | 新活動、新限定大獎 | 標示「未設定」，受影響的卡池顯示「無法判定」 | 在 **活動卡池** 填這期的限定大獎 |
 | 新語言 | 名稱依序改用英文、中文、其他語言 | 按 **新增語言**，再填名稱 |
+| 介面翻譯有錯，或想要新的介面語言 | 介面目前有繁體中文和英文 | 在 `locales` 放翻譯檔，見[介面語言](#介面語言) |
 | 新的卡池預告 | 總覽不會顯示 | 編輯 `mappings\schedule.csv` |
 
 改動會立刻存檔，也會更正已存的紀錄。更多欄位說明見[獎勵與卡池設定](#獎勵與卡池設定)。
@@ -315,8 +316,22 @@ UID 預設不顯示。勾選後也只顯示遮蔽中段的版本，例如 `214**
 | `mappings\upstream` | 上次從 GitHub 下載的版本，還沒下載過時是內建資料。用來分辨你改過的內容，不要手動編輯 |
 | `exports` | 匯出的 CSV 和分享圖 |
 | `debug_packets` | 除錯封包紀錄 |
+| `locales` | 自己修改或新增的介面翻譯。`_en.json`、`_zh-hant.json` 是內建文字的參考副本 |
 
 要還原備份時，先關閉程式，再把備份檔複製回 `user_data`，改回原檔名。
+
+### 介面語言
+
+介面有繁體中文和英文，預設跟隨 Windows 的語言：中文系統用繁體中文，其他語言用英文。可在 **帳號** 頁的 **介面語言** 改選。獎勵名稱用的是另一個設定 **獎勵名稱語言**，兩者可以不同。分享圖和運氣標籤跟著介面語言；匯出 CSV 的欄位名稱固定不變。
+
+要修正翻譯或加入新語言：
+
+1. 在 **帳號** 頁按 **開啟 locales**。程式會建立 `locales` 資料夾，放入內建文字的參考副本 `_en.json` 和 `_zh-hant.json`。
+2. 複製一份參考副本，改名成語言代碼，例如 `ja.json`。檔名和內建語言相同時（`en.json`、`zh-hant.json`），會改寫內建文字。
+3. 只要留下想改的項目。沒有的項目會依序顯示英文、繁體中文。`language.name` 是語言選單裡的名稱，`{0}` 這類位置要保留。
+4. 存檔後按 **重新載入翻譯**，或重新選一次介面語言。
+
+檔名以 `_` 開頭的檔案不會套用，參考副本每次開啟資料夾時都會更新。檔案格式錯誤時，程式會在活動紀錄說明，並繼續使用內建文字。
 
 ### 已存紀錄的保護
 
@@ -391,7 +406,7 @@ dotnet publish src\NteOmikuji.App -p:PublishProfile=Portable
 
 ## English
 
-NTE Omikuji is an unofficial Windows app that reads your own Neverness to Everness pull history from game traffic, shows pity and luck for each pool and event, and exports JSON, CSV and share images. Download `NteOmikuji.exe` and run it; nothing else needs installing. Start the capture before pressing Start on the game's main menu, then open the in-game history and scroll down from page 1. Build instructions are under 開發 above. The app needs no server: if this project stops being updated, you can keep maintaining reward names, ranks and event data yourself from the settings page, or point `MappingSource` in `user_data\settings.json` at someone else's HTTPS copy of the mapping files.
+NTE Omikuji is an unofficial Windows app that reads your own Neverness to Everness pull history from game traffic, shows pity and luck for each pool and event, and exports JSON, CSV and share images. Download `NteOmikuji.exe` and run it; nothing else needs installing. Start the capture before pressing Start on the game's main menu, then open the in-game history and scroll down from page 1. Build instructions are under 開發 above. The app needs no server: if this project stops being updated, you can keep maintaining reward names, ranks and event data yourself from the settings page, or point `MappingSource` in `user_data\settings.json` at someone else's HTTPS copy of the mapping files. The interface is in Traditional Chinese and English and follows the Windows language; change it under Account → Interface language. To fix a translation or add a language, press Open locales on the Account page, copy `_en.json` to a file named after the language code (such as `ja.json`), translate what you need, and press Reload translations. Anything left out shows in English.
 
 ## 支援的匯出檔
 

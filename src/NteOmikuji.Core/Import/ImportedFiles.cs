@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using NteOmikuji.Core.Mapping;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Import;
 
@@ -35,24 +36,24 @@ public static class ImportedFiles
             var table = CsvTable.Parse(CsvTable.DecodeText(bytes));
             if (table.Has("lottery_id") && table.Has("banner_id") && table.Has("global_pull_no"))
             {
-                throw new InvalidDataException("NTE_Gacha_Exporter 的 CSV 只有道具名稱、沒有道具 ID，請改匯入它的 records.json 或 JSON 匯出檔。");
+                throw new InvalidDataException(UiText.Current["error.gachaCsv"]);
             }
             if (!table.Has("id") || (!table.Has("name") && RewardSchema.Locales(table).Count == 0))
             {
-                throw new InvalidDataException("CSV 需要 id 與名稱欄位，例如 name.en。");
+                throw new InvalidDataException(UiText.Current["error.csvNeedsColumns"]);
             }
             return table.Has("description") || table.Has("target") ? ImportKind.AchievementMapping : ImportKind.RewardMapping;
         }
         if (extension != ".json")
         {
-            throw new InvalidDataException($"不支援 {extension} 檔。");
+            throw new InvalidDataException(UiText.Current["error.unsupportedFile", extension]);
         }
 
         using var document = Parse(bytes);
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object)
         {
-            throw new InvalidDataException("JSON 最外層必須是物件。");
+            throw new InvalidDataException(UiText.Current["error.jsonObject"]);
         }
         if (root.TryGetProperty("format", out var format))
         {
@@ -60,7 +61,7 @@ public static class ImportedFiles
             {
                 "nte-history-export" => ImportKind.HistoryExport,
                 "nte-achievement-export" => ImportKind.AchievementExport,
-                var other => throw new InvalidDataException($"不支援的格式：{other}"),
+                var other => throw new InvalidDataException(UiText.Current["error.unsupportedFormat", other]),
             };
         }
         if (GachaExporterRecords.Matches(root))
@@ -69,12 +70,12 @@ public static class ImportedFiles
         }
         if (root.TryGetProperty("pool_key", out _))
         {
-            throw new InvalidDataException("這是卡池設定檔，不是獎勵對應表。");
+            throw new InvalidDataException(UiText.Current["error.poolConfig"]);
         }
         var first = root.EnumerateObject().Select(entry => entry.Value).FirstOrDefault();
         if (first.ValueKind != JsonValueKind.Object)
         {
-            throw new InvalidDataException("無法辨識這個 JSON 的內容。");
+            throw new InvalidDataException(UiText.Current["error.unknownJson"]);
         }
         return first.TryGetProperty("description", out _) || first.TryGetProperty("target", out _)
             ? ImportKind.AchievementMapping
@@ -104,14 +105,14 @@ public static class ImportedFiles
         RequireVersion(root);
         var poolId = root.GetProperty("banner").GetProperty("id").GetString();
         var poolInfo = Enum.GetValues<HistoryKind>().Select(PoolInfo.For).FirstOrDefault(info => info.Id == poolId)
-            ?? throw new InvalidDataException($"不支援的卡池：{poolId}");
+            ?? throw new InvalidDataException(UiText.Current["error.unsupportedPool", poolId]);
 
         var rows = new List<HistoryRow>();
         foreach (var record in root.GetProperty("records").EnumerateArray())
         {
             rows.Add(new HistoryRow
             {
-                Uid = Text(record, "uid") ?? throw new InvalidDataException("紀錄缺少 uid。"),
+                Uid = Text(record, "uid") ?? throw new InvalidDataException(UiText.Current["error.recordNoUid"]),
                 PoolGroupId = poolInfo.Id,
                 EventId = Text(record, "pool_id"),
                 TimestampDecoded = Text(record, "timestamp") ?? "",
@@ -142,7 +143,7 @@ public static class ImportedFiles
         {
             foreach (var record in category.Value.EnumerateArray())
             {
-                var id = Text(record, "id") ?? throw new InvalidDataException("成就缺少 id。");
+                var id = Text(record, "id") ?? throw new InvalidDataException(UiText.Current["error.achievementNoId"]);
                 records.Add(new AchievementRecord(id, (ulong)(Number(record, "progress") ?? 0), CompletionTicks(record)));
             }
         }
@@ -168,7 +169,7 @@ public static class ImportedFiles
         }
         catch (JsonException exception)
         {
-            throw new InvalidDataException($"JSON 格式錯誤：{exception.Message}", exception);
+            throw new InvalidDataException(UiText.Current["error.badJson", exception.Message], exception);
         }
     }
 
@@ -176,7 +177,7 @@ public static class ImportedFiles
     {
         if (!root.TryGetProperty("format_version", out var version) || version.GetInt32() != 1)
         {
-            throw new InvalidDataException("只支援 format_version 1。");
+            throw new InvalidDataException(UiText.Current["error.formatVersion"]);
         }
     }
 

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using NteOmikuji.Core.Protocol;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Mapping;
 
@@ -80,7 +81,7 @@ public sealed class MappingStore(string folder)
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            issues.Add($"對應檔未套用，繼續使用上一版：{exception.Message}");
+            issues.Add(UiText.Current["error.mappingNotApplied", exception.Message]);
             return new MappingLoadResult(null, RewardTable.Empty, issues);
         }
     }
@@ -104,7 +105,7 @@ public sealed class MappingStore(string folder)
         var id = entry.Id.Trim();
         if (id.Length == 0)
         {
-            throw new InvalidDataException("ID 不能是空白。");
+            throw new InvalidDataException(UiText.Current["error.idBlank"]);
         }
         var table = ReadRewards();
         foreach (var column in entry.Names.Keys.Select(RewardSchema.ColumnFor).Where(column => !table.Has(column)))
@@ -137,7 +138,7 @@ public sealed class MappingStore(string folder)
         var key = id.Trim();
         if (key.Length == 0)
         {
-            throw new InvalidDataException("活動 ID 不能是空白。");
+            throw new InvalidDataException(UiText.Current["error.eventIdBlank"]);
         }
         var table = ReadEvents();
         var row = table.Rows.FirstOrDefault(row => row.Get("id").Equals(key, StringComparison.OrdinalIgnoreCase));
@@ -174,7 +175,7 @@ public sealed class MappingStore(string folder)
         var code = locale.Trim().ToLowerInvariant();
         if (!RewardSchema.IsValidLocale(code))
         {
-            throw new InvalidDataException($"「{locale}」不是語言代碼，例如 ja、pt-br。");
+            throw new InvalidDataException(UiText.Current["error.badLocale", locale]);
         }
         var table = ReadRewards();
         if (!table.Has(RewardSchema.ColumnFor(code)))
@@ -305,7 +306,7 @@ public sealed class MappingStore(string folder)
         var table = CsvTable.Parse(CsvTable.DecodeText(bytes));
         if (!table.Has("id") || table.Rows.Count == 0)
         {
-            throw new InvalidDataException($"下載的 {name} 不是對應檔，沒有套用任何更新。");
+            throw new InvalidDataException(UiText.Current["error.notMapping", name]);
         }
         return table;
     }
@@ -468,7 +469,7 @@ public sealed class MappingStore(string folder)
             var hasNames = entry.Value.ValueKind == JsonValueKind.Object && entry.Value.TryGetProperty("names", out var localized) && localized.ValueKind == JsonValueKind.Object;
             if (entry.Value.ValueKind != JsonValueKind.Object || (!entry.Value.TryGetProperty("name", out _) && !hasNames))
             {
-                throw new InvalidDataException($"項目 {entry.Name} 缺少 name 欄位。");
+                throw new InvalidDataException(UiText.Current["error.entryNoName", entry.Name]);
             }
             var values = new Dictionary<string, string> { ["id"] = entry.Name };
             if (entry.Value.TryGetProperty("name", out _))
@@ -500,7 +501,7 @@ public sealed class MappingStore(string folder)
                         var locale = name.Name.ToLowerInvariant();
                         if (!RewardSchema.IsValidLocale(locale))
                         {
-                            throw new InvalidDataException($"項目 {entry.Name} 的語言代碼「{name.Name}」無效。");
+                            throw new InvalidDataException(UiText.Current["error.entryBadLocale", entry.Name, name.Name]);
                         }
                         values[RewardSchema.ColumnFor(locale)] = name.Value.GetString()!;
                     }

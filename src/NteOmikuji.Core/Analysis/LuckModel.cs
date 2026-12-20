@@ -1,3 +1,5 @@
+using NteOmikuji.Core.Localization;
+
 namespace NteOmikuji.Core.Analysis;
 
 public enum LuckTier
@@ -36,7 +38,7 @@ public sealed record LuckScore(int Hits, int Pulls, double Expected, double Vari
         get
         {
             var top = Math.Clamp((1 - Percentile) * 100, 0.1, 99.9);
-            return $"前 {top.ToString(top is < 9.95 or > 99 ? "0.0" : "0", System.Globalization.CultureInfo.InvariantCulture)}% 歐";
+            return UiText.Current["luck.top", top.ToString(top is < 9.95 or > 99 ? "0.0" : "0", System.Globalization.CultureInfo.InvariantCulture)];
         }
     }
 }
@@ -59,16 +61,7 @@ public static class LuckModel
         public List<double> Square { get; } = [0];
     }
 
-    public static string LabelOf(LuckTier tier) => tier switch
-    {
-        LuckTier.VeryUnlucky => "非酋",
-        LuckTier.Unlucky => "非洲",
-        LuckTier.SlightlyUnlucky => "微非",
-        LuckTier.SlightlyLucky => "微歐",
-        LuckTier.Lucky => "歐洲",
-        LuckTier.VeryLucky => "歐皇",
-        _ => "正常",
-    };
+    public static string LabelOf(LuckTier tier) => Labels.Tier(tier);
 
     public static LuckTier TierOf(double sigma) => sigma switch
     {

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Mapping;
 
@@ -44,6 +45,10 @@ public static partial class RewardSchema
     private const string LegacyNameColumn = "name";
     private const string LegacyFlagColumn = "is_s";
 
+    /// <summary>
+    /// The code written to files, and the Chinese label files may hold instead. The label is only
+    /// read; what is shown comes from <see cref="Labels.Focus"/> in the interface language.
+    /// </summary>
     private static readonly Dictionary<RewardFocus, (string Code, string Label)> FocusNames = new()
     {
         [RewardFocus.None] = ("none", "不關注"),
@@ -74,7 +79,7 @@ public static partial class RewardSchema
 
     public static string FocusCode(RewardFocus focus) => FocusNames[focus].Code;
 
-    public static string FocusLabel(RewardFocus focus) => FocusNames[focus].Label;
+    public static string FocusLabel(RewardFocus focus) => Labels.Focus(focus);
 
     /// <summary>
     /// Sorts rewards with no explicit category. Cosmetic IDs name their kind in the
@@ -106,7 +111,10 @@ public static partial class RewardSchema
         };
     }
 
-    /// <summary>Accepts a code or the Chinese label, so either reads well in Excel. Blank means "not set".</summary>
+    /// <summary>
+    /// Accepts a code, the Chinese label or the label in the interface language, so any of them
+    /// reads well in Excel. Blank means "not set".
+    /// </summary>
     public static bool TryParseFocus(string text, out RewardFocus? value)
     {
         var wanted = text.Replace(" ", "").Trim();
@@ -117,7 +125,8 @@ public static partial class RewardSchema
         }
         foreach (var (focus, names) in FocusNames)
         {
-            if (wanted.Equals(names.Code, StringComparison.OrdinalIgnoreCase) || wanted.Equals(names.Label.Replace(" ", ""), StringComparison.OrdinalIgnoreCase))
+            if (wanted.Equals(names.Code, StringComparison.OrdinalIgnoreCase) || wanted.Equals(names.Label.Replace(" ", ""), StringComparison.OrdinalIgnoreCase)
+                || wanted.Equals(Labels.Focus(focus).Replace(" ", ""), StringComparison.OrdinalIgnoreCase))
             {
                 value = focus;
                 return true;

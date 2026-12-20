@@ -2,10 +2,10 @@
 @inject AppState State
 
 <div class="page capture-panel" id="capture">
-    <h2 class="page-title">開始擷取</h2>
+    <h2 class="page-title">@L["capture.title"]</h2>
     <div class="panel form-card">
         <div class="form-row">
-            <label for="address">網路介面</label>
+            <label for="address">@L["capture.interface"]</label>
             <select id="address" value="@Options.LocalIp" @onchange="change => Options.LocalIp = change.Value as string" disabled="@(!IsIdle)">
                 @foreach (var address in _addresses)
                 {
@@ -14,47 +14,47 @@
             </select>
         </div>
         <div class="form-row">
-            <label for="backend">擷取方式</label>
+            <label for="backend">@L["capture.method"]</label>
             <select id="backend" @bind="Options.Backend" disabled="@(!IsIdle)">
-                <option value="@CaptureBackendKind.Auto">自動（建議）</option>
-                <option value="@CaptureBackendKind.Npcap">只用已安裝的 Npcap</option>
-                <option value="@CaptureBackendKind.RawSocket">內建擷取（免安裝）</option>
+                <option value="@CaptureBackendKind.Auto">@L["capture.methodAuto"]</option>
+                <option value="@CaptureBackendKind.Npcap">@L["capture.methodNpcap"]</option>
+                <option value="@CaptureBackendKind.RawSocket">@L["capture.methodRaw"]</option>
             </select>
         </div>
-        <label class="check debug-option"><input id="record-packets" type="checkbox" @bind="Options.RecordPackets" disabled="@(!IsIdle)" /> 記錄除錯封包</label>
+        <label class="check debug-option"><input id="record-packets" type="checkbox" @bind="Options.RecordPackets" disabled="@(!IsIdle)" /> @L["capture.recordPackets"]</label>
         @if (Options.RecordPackets)
         {
-            <p class="hint" id="record-packets-hint">只記錄歷史紀錄的 UDP 封包，不含登入用的 TCP，存到程式旁的 debug_packets。內容可能含帳號資料，分享前請先確認。</p>
+            <p class="hint" id="record-packets-hint">@L["capture.recordPacketsHint"]</p>
         }
         @if (State.Status is AppStatus.Capturing or AppStatus.Stopping)
         {
             <button id="stop" class="primary danger wide-button" @onclick="State.StopAsync" disabled="@(State.Status == AppStatus.Stopping)">
-                @(State.Status == AppStatus.Stopping ? "停止中…" : "停止擷取")
+                @(State.Status == AppStatus.Stopping ? L["capture.stopping"] : L["capture.stop"])
             </button>
         }
         else
         {
-            <button id="start" class="primary wide-button" @onclick="Start" disabled="@(!IsIdle || string.IsNullOrEmpty(Options.LocalIp))">開始擷取</button>
+            <button id="start" class="primary wide-button" @onclick="Start" disabled="@(!IsIdle || string.IsNullOrEmpty(Options.LocalIp))">@L["capture.start"]</button>
         }
-        <p class="hint">開始時 Windows 會請你同意系統管理員權限，這是讀取網路封包所必需的。請在遊戲主選單按下開始之前啟動。</p>
+        <p class="hint">@L["capture.hint"]</p>
     </div>
 
     @if (State.Status == AppStatus.Capturing)
     {
         <div class="panel form-card" id="auto-page">
-            <h3>自動翻頁</h3>
+            <h3>@L["autopage.title"]</h3>
             @if (State.AutoPaging)
             {
-                <button id="auto-page-stop" class="danger wide-button" @onclick="State.StopAutoPage">停止翻頁</button>
+                <button id="auto-page-stop" class="danger wide-button" @onclick="State.StopAutoPage">@L["autopage.stop"]</button>
             }
             else if (State.PageableHistory is { } history)
             {
-                <button id="auto-page-start" class="wide-button" @onclick="State.StartAutoPageAsync">翻完@(AppState.HistoryLabel(history))的紀錄</button>
-                <p class="hint">按下後切回遊戲。程式會自動點「下一頁」，游標每次會跳到按鈕再跳回來，這段時間不要操作電腦。按 Esc 或移動滑鼠可以停止。</p>
+                <button id="auto-page-start" class="wide-button" @onclick="State.StartAutoPageAsync">@L["autopage.start", AppState.HistoryLabel(history)]</button>
+                <p class="hint">@L["autopage.hint"]</p>
             }
             else
             {
-                <p class="hint">先在遊戲打開限定棋盤、常駐棋盤或弧盤研募的紀錄頁。盲盒只有幾頁，請手動翻。</p>
+                <p class="hint">@L["autopage.openHistory"]</p>
             }
             @if (State.AutoPageStatus is { } status)
             {
@@ -64,14 +64,14 @@
     }
 
     <div class="stat-row">
-        <div class="stat"><span>來源</span><strong>@(State.CaptureName ?? "—")</strong></div>
-        <div class="stat"><span>封包（收 / 送）</span><strong id="packets" data-in="@State.InboundCount" data-out="@State.OutboundCount">@State.InboundCount.ToString("N0") / @State.OutboundCount.ToString("N0")</strong></div>
-        <div class="stat"><span>紀錄</span><strong id="record-count">@State.Histories.Sum(history => history.Rows.Count).ToString("N0")</strong></div>
-        <div class="stat"><span>成就</span><strong>@State.Achievements.Count.ToString("N0")</strong></div>
+        <div class="stat"><span>@L["capture.source"]</span><strong>@(State.CaptureName ?? "—")</strong></div>
+        <div class="stat"><span>@L["capture.packets"]</span><strong id="packets" data-in="@State.InboundCount" data-out="@State.OutboundCount">@State.InboundCount.ToString("N0") / @State.OutboundCount.ToString("N0")</strong></div>
+        <div class="stat"><span>@L["common.records"]</span><strong id="record-count">@State.Histories.Sum(history => history.Rows.Count).ToString("N0")</strong></div>
+        <div class="stat"><span>@L["common.achievements"]</span><strong>@State.Achievements.Count.ToString("N0")</strong></div>
     </div>
 
     <section class="panel activity">
-        <h3>活動紀錄</h3>
+        <h3>@L["capture.activity"]</h3>
         <ul aria-live="polite">
             @foreach (var line in State.Activity.Take(40))
             {

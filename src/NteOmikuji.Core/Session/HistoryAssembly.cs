@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using NteOmikuji.Core.Protocol;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Session;
 
@@ -13,7 +14,7 @@ public static class HistoryAssembly
 
     public static CaptureWarning UnverifiedWarning() => new(
         UnverifiedCode,
-        "有紀錄的格式無法確認，可能是遊戲改版。這些紀錄不會蓋掉已存的資料，內容也可能不準，程式更新後重新擷取就會更正。");
+        UiText.Current["warning.unverified"]);
 
     public static PoolHistory Build(HistoryKind kind, IReadOnlyList<CapturedPage> pages, RewardCatalog catalog)
     {
@@ -92,13 +93,13 @@ public static class HistoryAssembly
                 var ignored = byPage.Keys.Where(page => !kept.Contains(page)).Order().ToList();
                 warnings.Add(new CaptureWarning(
                     "PAGE_GAP_DETECTED",
-                    $"Page gap detected after page {selected[^1].Page}; ignored later pages [{string.Join(", ", ignored)}]. Re-scan or scroll more slowly.",
+                    UiText.Current["warning.pageGap", selected[^1].Page, string.Join(", ", ignored)],
                     ignored));
             }
             return (selected, warnings);
         }
 
-        warnings.Add(new CaptureWarning("DID_NOT_START_AT_PAGE_1", "Page 1 was not captured; results may be unstable. Re-scan from the top."));
+        warnings.Add(new CaptureWarning("DID_NOT_START_AT_PAGE_1", UiText.Current["warning.noFirstPage"]));
         var best = new List<CapturedPage>();
         var current = new List<CapturedPage>();
         foreach (var page in pages)

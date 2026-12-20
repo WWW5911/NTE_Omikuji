@@ -3,11 +3,11 @@
 @inject AppState State
 
 <div class="page" id="account">
-    <h2 class="page-title">帳號</h2>
+    <h2 class="page-title">@L["account.title"]</h2>
     <div class="panel form-card">
         <div class="form-row">
-            <label for="uid">使用者 UID</label>
-            <input id="uid" list="accounts" @bind="_userUid" @bind:after="() => State.SelectAccount(_userUid)" placeholder="@(string.IsNullOrEmpty(State.Account) ? "未偵測到（可留白）" : State.Account)" />
+            <label for="uid">@L["account.uid"]</label>
+            <input id="uid" list="accounts" @bind="_userUid" @bind:after="() => State.SelectAccount(_userUid)" placeholder="@(string.IsNullOrEmpty(State.Account) ? L["account.uidPlaceholder"] : State.Account)" />
             <datalist id="accounts">
                 @foreach (var account in State.Accounts)
                 {
@@ -16,9 +16,9 @@
             </datalist>
         </div>
         <div class="form-row">
-            <label for="server">伺服器</label>
+            <label for="server">@L["account.server"]</label>
             <select id="server" @bind="_serverId" @bind:after="() => State.SetServer(_serverId)">
-                <option value="">@(State.ServerId is { } detected ? $"目前：{detected}" : "未指定")</option>
+                <option value="">@(State.ServerId is { } detected ? L["account.serverCurrent", detected] : L["account.serverUnset"])</option>
                 @foreach (var (id, server) in ServerRegions.Known)
                 {
                     <option value="@id">@server.Name（@id）</option>
@@ -26,7 +26,17 @@
             </select>
         </div>
         <div class="form-row">
-            <label for="language">顯示語言</label>
+            <label for="ui-language">@L["account.uiLanguage"]</label>
+            <select id="ui-language" @onchange="change => State.SetUiLanguage(change.Value as string)">
+                <option value="" selected="@(State.UiLanguageChoice is null)">@L["account.uiLanguageSystem", NameOf(State.SystemUiLanguage)]</option>
+                @foreach (var language in State.UiLanguages)
+                {
+                    <option value="@language.Code" selected="@(language.Code == State.UiLanguageChoice)">@language.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-row">
+            <label for="language">@L["account.rewardLanguage"]</label>
             <select id="language" value="@State.DisplayLanguage" @onchange="change => State.SetDisplayLanguage(change.Value as string ?? RewardSchema.Chinese)">
                 @foreach (var locale in State.Rewards.Locales)
                 {
@@ -37,20 +47,29 @@
     </div>
 
     <div class="stat-row">
-        <div class="stat"><span>目前帳號</span><strong id="current-account">@(string.IsNullOrEmpty(State.Account) ? "未偵測" : State.Account)</strong></div>
-        <div class="stat"><span>紀錄</span><strong>@State.Histories.Sum(history => history.Rows.Count).ToString("N0")</strong></div>
-        <div class="stat"><span>成就</span><strong>@State.Achievements.Count.ToString("N0")</strong></div>
+        <div class="stat"><span>@L["account.current"]</span><strong id="current-account">@(string.IsNullOrEmpty(State.Account) ? L["account.undetected"] : State.Account)</strong></div>
+        <div class="stat"><span>@L["common.records"]</span><strong>@State.Histories.Sum(history => history.Rows.Count).ToString("N0")</strong></div>
+        <div class="stat"><span>@L["common.achievements"]</span><strong>@State.Achievements.Count.ToString("N0")</strong></div>
     </div>
 
     <div class="panel form-card">
-        <h3>資料夾</h3>
-        <p class="hint">紀錄與對應表都在程式旁邊，搬動資料夾就能帶走。</p>
+        <h3>@L["account.folders"]</h3>
+        <p class="hint">@L["account.foldersHint"]</p>
         <div class="button-row">
-            <button id="folder" @onclick="() => OpenFolderAsync(State.DataFolder)">開啟 user_data</button>
-            <button id="editor-mappings-folder" @onclick="() => OpenFolderAsync(State.MappingFolder)">開啟 mappings</button>
-            <button id="open-backups" @onclick="() => OpenFolderAsync(State.BackupFolder)">開啟備份</button>
+            <button id="folder" @onclick="() => OpenFolderAsync(State.DataFolder)">@L["account.openUserData"]</button>
+            <button id="editor-mappings-folder" @onclick="() => OpenFolderAsync(State.MappingFolder)">@L["account.openMappings"]</button>
+            <button id="open-backups" @onclick="() => OpenFolderAsync(State.BackupFolder)">@L["account.openBackups"]</button>
         </div>
-        <p class="hint">每次啟動後第一次更新某份紀錄前，會先把舊檔備份到 user_data\backups，每份保留最近 @HistoryLibrary.BackupsPerFile 個。要還原時，先關閉程式，再把備份檔複製回 user_data 並改回原檔名。</p>
+        <p class="hint">@L["account.backupHint", HistoryLibrary.BackupsPerFile]</p>
+    </div>
+
+    <div class="panel form-card" id="translation">
+        <h3>@L["account.translationTitle"]</h3>
+        <p class="hint">@L["account.translationHint"]</p>
+        <div class="button-row">
+            <button id="open-locales" @onclick="() => OpenFolderAsync(State.PrepareLocalesFolder())">@L["account.openLocales"]</button>
+            <button id="reload-locales" @onclick="State.ReloadUiLanguage">@L["account.reloadLocales"]</button>
+        </div>
     </div>
 </div>
 
@@ -73,6 +92,8 @@
             return locale;
         }
     }
+
+    private string NameOf(string code) => State.UiLanguages.FirstOrDefault(language => language.Code == code)?.Name ?? code;
 
     private static async Task OpenFolderAsync(string folder)
     {

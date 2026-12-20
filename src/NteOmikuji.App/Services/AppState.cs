@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Runtime.Versioning;
 using NteOmikuji.Core;
 using NteOmikuji.Core.Capture;
 using NteOmikuji.Core.Export;
 using NteOmikuji.Core.Import;
+using NteOmikuji.Core.Localization;
 using NteOmikuji.Core.Mapping;
 using NteOmikuji.Core.Protocol;
 using NteOmikuji.Core.Session;
@@ -62,6 +64,7 @@ public sealed class AppState : IDisposable
         _mappings = new MappingStore(Path.Combine(_baseFolder, "mappings"));
         _library = new HistoryLibrary(Path.Combine(_baseFolder, "user_data"));
         _settings = AppSettings.Load(_library.Folder);
+        ApplyUiLanguage();
         // This app's own saves change the file too, and those are already applied.
         _mappingTimer = new Timer(_ =>
         {
@@ -95,11 +98,27 @@ public sealed class AppState : IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Error = $"無法使用程式資料夾，紀錄不會被儲存。請把程式移到可寫入的位置：{exception.Message}";
+            Error = L["app.folderUnusable", exception.Message];
         }
     }
 
     public event Action? Changed;
+
+    private static UiText L => UiText.Current;
+
+    /// <summary>The interface text in the chosen language. A new language gives a new instance.</summary>
+    public UiText Text => UiText.Current;
+
+    /// <summary>Where people put edited or added interface languages.</summary>
+    public string LocalesFolder => Path.Combine(_baseFolder, "locales");
+
+    /// <summary>The chosen interface language, or null when it follows Windows.</summary>
+    public string? UiLanguageChoice => _settings.UiLanguage;
+
+    public IReadOnlyList<UiLanguage> UiLanguages => UiText.Available(LocalesFolder);
+
+    /// <summary>The interface language Windows asks for, among those available.</summary>
+    public string SystemUiLanguage => UiText.Match(CultureInfo.CurrentUICulture, UiLanguages.Select(language => language.Code).ToList());
 
     public AppStatus Status { get; private set; }
     public string? Error { get; private set; }
@@ -163,7 +182,7 @@ public sealed class AppState : IDisposable
                 MainThread.BeginInvokeOnMainThread(() => Application.Current?.Quit());
                 return;
             }
-            Notice = $"{exception.Message}已取消授權；不提權時仍可匯入檔案。";
+            Notice = L["app.elevationCancelled", exception.Message];
             NotifyChanged();
             return;
         }
@@ -179,7 +198,7 @@ public sealed class AppState : IDisposable
         CaptureName = capture.Name;
         FallbackReason = capture.FallbackReason;
         Status = AppStatus.Capturing;
-        Log($"開始擷取：{capture.Name}（{capture.Detail}）");
+        Log(L["app.captureStarted", capture.Name, capture.Detail]);
         if (recordPackets)
         {
             OpenDebugLog(session, capture.Name);
@@ -195,13 +214,7 @@ public sealed class AppState : IDisposable
     public HistoryKind? PageableHistory =>
         Status == AppStatus.Capturing && _session?.LastRequested is { } kind && GameWindowInput.CanPage(kind) ? kind : null;
 
-    public static string HistoryLabel(HistoryKind kind) => kind switch
-    {
-        HistoryKind.LimitedCharacter => "限定棋盤",
-        HistoryKind.Permanent => "常駐棋盤",
-        HistoryKind.ArcMiracleBox => "弧盤研募",
-        _ => "盲盒",
-    };
+    public static string HistoryLabel(HistoryKind kind) => Labels.Pool(kind);
 
     /// <summary>Waits for the player to switch to the game, then turns pages until the history ends or the player steps in.</summary>
     public async Task StartAutoPageAsync()
@@ -213,7 +226,7 @@ public sealed class AppState : IDisposable
         var cancellation = new CancellationTokenSource();
         _autoPageCancellation = cancellation;
         AutoPaging = true;
-        AutoPageStatus = $"請在 {(int)AutoPageSwitchWait.TotalSeconds} 秒內切回遊戲，並停在{HistoryLabel(kind)}的紀錄頁。";
+        AutoPageStatus = L["autopage.switch", (int)AutoPageSwitchWait.TotalSeconds, HistoryLabel(kind)];
         NotifyChanged();
         var outcome = await Task.Run(async () =>
         {
@@ -237,12 +250,12 @@ public sealed class AppState : IDisposable
             using var input = new GameWindowInput(kind);
             if (!input.HoldsPhysicalMouse)
             {
-                Log("無法在點擊時暫停實體滑鼠，翻頁期間請不要碰滑鼠。");
+                Log(L["autopage.noMouseHold"]);
             }
             var pager = new AutoPager(input, () => session.RepliesSeen(kind));
             return await pager.RunAsync(clicks =>
             {
-                AutoPageStatus = $"自動翻頁中：已點 {clicks} 次。按 Esc 或移動滑鼠可以停止。";
+                AutoPageStatus = L["autopage.progress", clicks];
                 NotifyChanged();
             }, cancellation.Token);
         });
@@ -251,12 +264,12 @@ public sealed class AppState : IDisposable
         cancellation.Dispose();
         AutoPageStatus = outcome switch
         {
-            AutoPageOutcome.ReachedEnd => $"{HistoryLabel(kind)}已沒有新的頁面，自動翻頁結束。",
-            AutoPageOutcome.LostFocus => "遊戲不在前景，自動翻頁已停止。",
-            AutoPageOutcome.Interrupted => "偵測到 Esc 或滑鼠移動，自動翻頁已停止。",
-            AutoPageOutcome.ClickRefused => "Windows 拒絕把點擊送給遊戲。遊戲以系統管理員身分執行時，本程式也要提權：停止後把擷取方式改成「內建擷取」再開始。",
-            AutoPageOutcome.ReachedLimit => $"已點 {AutoPager.MaxClicks} 次，自動翻頁先停止。",
-            _ => "已取消自動翻頁。",
+            AutoPageOutcome.ReachedEnd => L["autopage.reachedEnd", HistoryLabel(kind)],
+            AutoPageOutcome.LostFocus => L["autopage.lostFocus"],
+            AutoPageOutcome.Interrupted => L["autopage.interrupted"],
+            AutoPageOutcome.ClickRefused => L["autopage.refused"],
+            AutoPageOutcome.ReachedLimit => L["autopage.limit", AutoPager.MaxClicks],
+            _ => L["autopage.cancelled"],
         };
         Log(AutoPageStatus);
         NotifyChanged();
@@ -281,7 +294,7 @@ public sealed class AppState : IDisposable
             Ingest();
         });
         Status = AppStatus.Idle;
-        Log($"已停止，共處理 {PacketCount:N0} 個封包。");
+        Log(L["app.stopped", PacketCount.ToString("N0")]);
         NotifyChanged();
     }
 
@@ -304,11 +317,11 @@ public sealed class AppState : IDisposable
                 {
                     try
                     {
-                        Log($"已匯入 {name}：{ImportFile(name, bytes)}");
+                        Log(L["app.imported", name, ImportFile(name, bytes)]);
                     }
                     catch (Exception exception) when (exception is InvalidDataException or FormatException or OverflowException or IOException or KeyNotFoundException or InvalidOperationException or UnauthorizedAccessException)
                     {
-                        Error = $"無法匯入 {name}：{exception.Message}";
+                        Error = L["app.importFailed", name, exception.Message];
                         Log(Error);
                     }
                 }
@@ -354,7 +367,7 @@ public sealed class AppState : IDisposable
     public void ReloadMappings()
     {
         ApplyMappings();
-        Log($"已重新載入對應檔：{_catalog.RewardCount} 筆獎勵。");
+        Log(L["app.mappingsReloaded", _catalog.RewardCount]);
         NotifyChanged();
     }
 
@@ -366,13 +379,13 @@ public sealed class AppState : IDisposable
             Directory.CreateDirectory(ExportsFolder);
             var path = Path.Combine(ExportsFolder, $"NTE_{label}_{DateTime.Now:yyyyMMdd-HHmmss}.csv");
             AtomicFile.WriteAllText(path, HistoryCsv.ToText(histories, DisplayName, EventName), withBom: true);
-            Log($"已匯出 CSV：{path}");
+            Log(L["app.csvExported", path]);
             NotifyChanged();
             return path;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Error = $"無法匯出 CSV：{exception.Message}";
+            Error = L["app.csvFailed", exception.Message];
             NotifyChanged();
             return null;
         }
@@ -386,13 +399,13 @@ public sealed class AppState : IDisposable
             Directory.CreateDirectory(ExportsFolder);
             var path = Path.Combine(ExportsFolder, $"NTE_share_{label}_{DateTime.Now:yyyyMMdd-HHmmss}.png");
             File.WriteAllBytes(path, image);
-            Log($"已儲存分享圖：{path}");
+            Log(L["app.shareSaved", path]);
             NotifyChanged();
             return path;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Error = $"無法儲存分享圖：{exception.Message}";
+            Error = L["app.shareFailed", exception.Message];
             NotifyChanged();
             return null;
         }
@@ -438,6 +451,54 @@ public sealed class AppState : IDisposable
         NotifyChanged();
     }
 
+    /// <param name="code">A language code, or null to follow Windows.</param>
+    public void SetUiLanguage(string? code)
+    {
+        _settings.UiLanguage = string.IsNullOrWhiteSpace(code) ? null : UiText.Normalize(code);
+        ApplyUiLanguage();
+        SaveSettings();
+        NotifyChanged();
+    }
+
+    /// <summary>Rereads the locales folder, for when a translation file was edited.</summary>
+    public void ReloadUiLanguage()
+    {
+        ApplyUiLanguage();
+        NotifyChanged();
+    }
+
+    /// <summary>
+    /// Creates the locales folder with the built-in text as starting points. The copies
+    /// start with an underscore, so they never take effect and are refreshed each time.
+    /// </summary>
+    public string PrepareLocalesFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(LocalesFolder);
+            foreach (var code in UiText.BuiltInLanguages)
+            {
+                AtomicFile.WriteAllText(Path.Combine(LocalesFolder, UiText.ReferencePrefix + code + ".json"), UiText.BuiltInJson(code));
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Error = L["app.writeFailed", LocalesFolder, exception.Message];
+            NotifyChanged();
+        }
+        return LocalesFolder;
+    }
+
+    private void ApplyUiLanguage()
+    {
+        var text = UiText.Load(_settings.UiLanguage ?? SystemUiLanguage, LocalesFolder);
+        UiText.Current = text;
+        if (text.Issues.Count > 0)
+        {
+            Log(L["app.localeIssues", Labels.List(text.Issues)]);
+        }
+    }
+
     public void SetDisplayLanguage(string locale)
     {
         _settings.DisplayLanguage = locale;
@@ -451,7 +512,7 @@ public sealed class AppState : IDisposable
 
     public void UndoMapping() => ChangeMappings(() => _mappings.Undo());
 
-    public void FillMappingsFromBundled() => ChangeMappings(() => Log($"已從內建資料補齊 {_mappings.FillFromBundled()} 個欄位或項目。"));
+    public void FillMappingsFromBundled() => ChangeMappings(() => Log(L["app.filled", _mappings.FillFromBundled()]));
 
     public void SetAutoUpdateMappings(bool enabled)
     {
@@ -474,20 +535,20 @@ public sealed class AppState : IDisposable
             var download = await new MappingUpdater(UpdateClient, MappingUpdater.SourceOrDefault(_settings.MappingSource)).DownloadAsync();
             if (download.Files.Count == 0)
             {
-                throw new InvalidDataException("來源沒有對應檔。");
+                throw new InvalidDataException(L["app.noMappingFiles"]);
             }
             var changed = 0;
             var applied = ChangeMappings(() => changed = _mappings.ApplyUpdate(download.Files));
             if (applied)
             {
-                var skipped = download.Missing.Count > 0 ? $"來源沒有 {string.Join("、", download.Missing)}，這些檔案維持原樣。" : "";
-                MappingUpdateStatus = (changed > 0 ? $"已從 GitHub 更新 {changed} 個欄位或項目。" : "對應資料已是最新。") + skipped;
+                var skipped = download.Missing.Count > 0 ? L["app.missingFiles", Labels.List(download.Missing)] : "";
+                MappingUpdateStatus = (changed > 0 ? L["app.updated", changed] : L["app.upToDate"]) + skipped;
                 Log(MappingUpdateStatus);
             }
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException)
         {
-            MappingUpdateStatus = $"無法從 GitHub 更新對應資料：{exception.Message}";
+            MappingUpdateStatus = L["app.updateFailed", exception.Message];
             Log(MappingUpdateStatus);
             if (!quiet)
             {
@@ -513,7 +574,7 @@ public sealed class AppState : IDisposable
         }
         UpdatingMappings = true;
         NotifyChanged();
-        var source = fromGitHub ? "GitHub" : "內建";
+        var source = fromGitHub ? L["app.sourceGitHub"] : L["app.sourceBundled"];
         try
         {
             var skipped = "";
@@ -524,9 +585,9 @@ public sealed class AppState : IDisposable
                 var download = await new MappingUpdater(UpdateClient, MappingUpdater.SourceOrDefault(_settings.MappingSource)).DownloadAsync();
                 if (download.Files.Count == 0)
                 {
-                    throw new InvalidDataException("來源沒有對應檔。");
+                    throw new InvalidDataException(L["app.noMappingFiles"]);
                 }
-                skipped = download.Missing.Count > 0 ? $"來源沒有 {string.Join("、", download.Missing)}，這些檔案維持原樣。" : "";
+                skipped = download.Missing.Count > 0 ? L["app.missingFiles", Labels.List(download.Missing)] : "";
                 applied = ChangeMappings(() => changed = _mappings.Replace(download.Files));
             }
             else
@@ -535,13 +596,13 @@ public sealed class AppState : IDisposable
             }
             if (applied)
             {
-                MappingUpdateStatus = (changed > 0 ? $"已用{source}資料覆蓋 {changed} 個對應檔，可以按復原還原。" : $"對應資料已和{source}資料相同。") + skipped;
+                MappingUpdateStatus = (changed > 0 ? L["app.replaced", source, changed] : L["app.sameAs", source]) + skipped;
                 Log(MappingUpdateStatus);
             }
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException)
         {
-            MappingUpdateStatus = $"無法用{source}資料覆蓋對應：{exception.Message}";
+            MappingUpdateStatus = L["app.replaceFailed", source, exception.Message];
             Log(MappingUpdateStatus);
             Error = MappingUpdateStatus;
         }
@@ -580,7 +641,7 @@ public sealed class AppState : IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Error = $"無法寫入對應檔，可能正被 Excel 開啟。關閉後再試一次。（{exception.Message}）";
+            Error = L["app.mappingLocked", exception.Message];
         }
         catch (InvalidDataException exception)
         {
@@ -610,7 +671,7 @@ public sealed class AppState : IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Error = $"無法儲存設定：{exception.Message}";
+            Error = L["app.settingsFailed", exception.Message];
         }
     }
 
@@ -635,7 +696,7 @@ public sealed class AppState : IDisposable
                 _warnings.Clear();
                 CaptureName = "mitmproxy_flows";
                 Ingest("packet_capture");
-                return $"{flow.CandidatePairs} 個頁面";
+                return L["app.importPages", flow.CandidatePairs];
             case ImportKind.HistoryExport:
                 var history = ImportedFiles.ReadHistory(bytes);
                 lock (_dataGate)
@@ -646,7 +707,7 @@ public sealed class AppState : IDisposable
                     CaptureName = history.CaptureSource ?? "json";
                     RefreshView();
                 }
-                return $"{history.Pool.Name} {history.Rows.Count} 筆";
+                return L["app.importRows", Labels.Pool(history.Pool.Kind), history.Rows.Count];
             case ImportKind.GachaExporterRecords:
                 var records = ImportedFiles.ReadGachaExporter(bytes);
                 lock (_dataGate)
@@ -659,13 +720,13 @@ public sealed class AppState : IDisposable
                         skipped += duplicates;
                         if (added > 0)
                         {
-                            parts.Add($"{HistoryCsv.PoolName(kind)} {added} 筆");
+                            parts.Add(L["app.importRows", Labels.Pool(kind), added]);
                         }
                     }
                     ShowImportedAccount(_account);
                     RefreshView();
-                    var summary = parts.Count == 0 ? "沒有缺少的紀錄" : $"補上 {string.Join("、", parts)}";
-                    Notice = $"{summary}；{skipped} 筆的時間已有紀錄，保留原資料{(records.Ignored > 0 ? $"；{records.Ignored} 筆無法辨識，已略過" : "")}";
+                    var summary = parts.Count == 0 ? L["app.importNothingMissing"] : L["app.importFilled", Labels.List(parts)];
+                    Notice = L["app.importSummary", summary, skipped] + (records.Ignored > 0 ? L["app.importIgnored", records.Ignored] : "");
                     return Notice;
                 }
             case ImportKind.AchievementExport:
@@ -677,15 +738,15 @@ public sealed class AppState : IDisposable
                     ShowImportedAccount(uid);
                     RefreshView();
                 }
-                return $"成就 {achievements.Records.Count} 筆";
+                return L["app.importAchievements", achievements.Records.Count];
             case ImportKind.AchievementMapping:
                 var achievementRows = _mappings.Import(true, ImportedFiles.ReadMapping(name, bytes, true));
                 ReloadMappings();
-                return $"成就對應 {achievementRows} 筆";
+                return L["app.importAchievementMappings", achievementRows];
             default:
                 var rewardRows = _mappings.Import(false, ImportedFiles.ReadMapping(name, bytes, false));
                 ReloadMappings();
-                return $"獎勵對應 {rewardRows} 筆";
+                return L["app.importRewardMappings", rewardRows];
         }
     }
 
@@ -742,7 +803,7 @@ public sealed class AppState : IDisposable
                 {
                     foreach (var page in session.Process(packet))
                     {
-                        Log($"{PoolInfo.For(page.Kind).Name}：已擷取第 {page.Page} 頁");
+                        Log(L["app.pageCaptured", Labels.Pool(page.Kind), page.Page]);
                         _dirty = true;
                     }
                 }
@@ -751,7 +812,7 @@ public sealed class AppState : IDisposable
                     _lastRefresh = DateTime.UtcNow;
                     if (Notice is null && session.OutboundCount > 0 && session.InboundCount == 0 && _lastRefresh - startedAt > InboundGracePeriod)
                     {
-                        Notice = "只看得到送出的封包，收不到回應，可能是防火牆或防毒軟體阻擋了擷取。請允許此程式後再試一次。";
+                        Notice = L["app.noInbound"];
                     }
                     if (_dirty)
                     {
@@ -764,7 +825,7 @@ public sealed class AppState : IDisposable
         }
         catch (Exception exception) when (exception is IOException or System.Net.Sockets.SocketException)
         {
-            Fail($"擷取中斷：{exception.Message}");
+            Fail(L["app.captureInterrupted", exception.Message]);
             Status = AppStatus.Stopping;
         }
         finally
@@ -779,11 +840,11 @@ public sealed class AppState : IDisposable
         try
         {
             session.DebugLog = PacketDebugLog.Create(Path.Combine(_baseFolder, PacketDebugLog.FolderName), captureName);
-            Log($"除錯封包寫入：{session.DebugLog.Path}");
+            Log(L["app.debugLogStarted", session.DebugLog.Path]);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Notice = $"無法建立除錯封包紀錄，這次擷取不會記錄封包：{exception.Message}";
+            Notice = L["app.debugLogFailed", exception.Message];
         }
     }
 
@@ -794,9 +855,10 @@ public sealed class AppState : IDisposable
             return;
         }
         log.Dispose();
-        Log(log.Failure is { } failure ? $"除錯封包紀錄中斷，已存 {log.EntryCount:N0} 個：{failure}"
-            : log.Truncated ? $"除錯封包紀錄已達大小上限，只存了前 {log.EntryCount:N0} 個：{log.Path}"
-            : $"除錯封包紀錄完成，共 {log.EntryCount:N0} 個：{log.Path}");
+        var count = log.EntryCount.ToString("N0");
+        Log(log.Failure is { } failure ? L["app.debugLogBroken", count, failure]
+            : log.Truncated ? L["app.debugLogFull", count, log.Path]
+            : L["app.debugLogDone", count, log.Path]);
     }
 
     /// <summary>Moves what the current session decoded into the library and saves it.</summary>
@@ -841,12 +903,12 @@ public sealed class AppState : IDisposable
     {
         if (notes.ChangedSeconds > 0)
         {
-            Notice = $"已存的紀錄有 {notes.ChangedSeconds} 個時間點被新資料改動。舊內容保留在 {_library.ChangesFolder}，也可以從 {_library.BackupFolder} 還原。";
+            Notice = L["app.changedSeconds", notes.ChangedSeconds, _library.ChangesFolder, _library.BackupFolder];
             Log(Notice);
         }
         else if (notes.HeldBack > 0)
         {
-            var message = "有紀錄的格式無法確認，可能是遊戲改版。已存的紀錄沒有被改動，請等程式更新後重新擷取。";
+            var message = L["app.heldBack"];
             if (Notice != message)
             {
                 Notice = message;
@@ -877,7 +939,7 @@ public sealed class AppState : IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Error = $"無法寫入 {_library.Folder}：{exception.Message}";
+            Error = L["app.writeFailed", _library.Folder, exception.Message];
         }
     }
 

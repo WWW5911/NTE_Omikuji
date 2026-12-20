@@ -3,31 +3,31 @@
 <div class="page" id="overview">
     @if (_pools.Any(pool => pool.Data?.HasExcessPointsRewards == true))
     {
-        <div class="alert" id="old-decoding" role="status">有卡池的集點贈禮比遊戲實際給的多，可能有抽數被舊版誤判，下面的數字會不準。重新擷取一次歷史紀錄即可更正。</div>
+        <div class="alert" id="old-decoding" role="status">@L["overview.oldDecoding"]</div>
     }
 
     @if (_overall is { } overall)
     {
         <section class="chart luck-summary" id="luck-overall">
             <div class="luck-headline">
-                <h3>整體運氣</h3>
+                <h3>@L["overview.luckTitle"]</h3>
                 <LuckTag Score="overall" Id="luck-tag-overall" />
                 <span class="luck-detail" id="luck-overall-detail">@LuckTag.Describe(overall)</span>
             </div>
-            <ol class="luck-scale" aria-label="運氣等級，由差到好">
+            <ol class="luck-scale" aria-label="@L["overview.luckScale"]">
                 @foreach (var tier in Enum.GetValues<LuckTier>())
                 {
                     <li class="@(tier == overall.Tier ? $"luck-step active {LuckTag.ToneOf(tier)}" : "luck-step")" aria-current="@(tier == overall.Tier ? "true" : null)">
                         <b>@LuckModel.LabelOf(tier)</b>
-                        <small>@RangeOf(tier)</small>
+                        <small>@Labels.TierRange(tier)</small>
                     </li>
                 }
             </ol>
-            <p class="hint">把同樣抽數所有可能的結果精確排名：拿到越多越好，一樣多時最後一個越早出越好。排名換算成標準差（σ）後，落在哪裡就是哪一級。限定和常駐棋盤看 S，弧盤看限定大獎；前 N% 歐是同樣抽數下所有可能結果的理論排序，不是跟其他玩家比較。機率取自公開資料，只代表運氣，不預測下一抽。</p>
+            <p class="hint">@L["overview.luckHint"]</p>
         </section>
     }
 
-    <h2 class="page-title">保底狀態</h2>
+    <h2 class="page-title">@L["overview.pityTitle"]</h2>
     <section class="pity-grid">
         @foreach (var pool in _pools)
         {
@@ -38,74 +38,74 @@
                     @if (pool.Data is { } poolData)
                     {
                         <LuckTag Score="poolData.Luck" Id="@($"luck-{kind}")"
-                                 Fallback="無法判定"
-                                 FallbackReason="紀錄不完整或有活動未設定，暫時無法判定" />
+                                 Fallback="@L["common.undetermined"]"
+                                 FallbackReason="@L["common.undeterminedReason"]" />
                     }
                 </header>
                 @if (pool.Data?.TopRankPity is { } pity)
                 {
                     <p class="pity-hero">
                         <strong id="pity-left-@kind">@pity.Remaining</strong>
-                        <span>@(pity.Exceeded ? "已超過保底" : $"抽內必出 {pool.TopLabel}")</span>
+                        <span>@(pity.Exceeded ? L["overview.exceeded"] : L["overview.within", pool.TopLabel])</span>
                     </p>
-                    <PityMeter Status="pity" Label="@($"距上次 {pool.TopLabel}")" Id="@($"pity-{kind}")" />
+                    <PityMeter Status="pity" Label="@L["overview.since", pool.TopLabel]" Id="@($"pity-{kind}")" />
                     @if (pity.Exceeded)
                     {
-                        <p class="pity-note warn">超過 @pity.Threshold 抽還沒有 S，紀錄可能缺頁，或有 S 的關注類別沒有設定。</p>
+                        <p class="pity-note warn">@L["overview.exceededNote", pity.Threshold]</p>
                     }
                     else if (pity.IsLowerBound)
                     {
-                        <p class="pity-note">紀錄裡還沒有 S，更早的抽數不在紀錄內，實際可能更多。</p>
+                        <p class="pity-note">@L["overview.lowerBoundNote"]</p>
                     }
                     @if (!pity.Exceeded && pity.RisesFrom is { } rise)
                     {
                         <p class="pity-note" id="rise-@kind">
                             @if (pity.HasRisen)
                             {
-                                <span class="pity-raised">機率已上升（第 @rise 抽起）</span>
+                                <span class="pity-raised">@L["overview.risen", rise]</span>
                             }
                             else
                             {
-                                <span>再 @pity.PullsUntilRise 抽機率開始上升（第 @rise 抽起）</span>
+                                <span>@L["overview.untilRise", pity.PullsUntilRise, rise]</span>
                             }
                         </p>
                     }
                     @if (pool.Data.LimitedPity is { } limited)
                     {
-                        <PityMeter Status="limited" Label="距上次限定" Id="@($"pity-limited-{kind}")" />
+                        <PityMeter Status="limited" Label="@L["overview.sinceLimited"]" Id="@($"pity-limited-{kind}")" />
                         <p class="pity-note">
                             @if (limited.IsLowerBound)
                             {
-                                <span>紀錄裡還沒有限定弧盤，更早的抽數不在紀錄內。如果其實抽過，請到獎勵與卡池設定確認該期的限定大獎。</span>
+                                <span>@L["overview.limitedLowerBound"]</span>
                             }
                             else if (limited.Exceeded)
                             {
-                                <span class="warn">超過 @limited.Threshold 抽還沒有限定，請到獎勵與卡池設定確認各期的限定大獎。</span>
+                                <span class="warn">@L["overview.limitedExceeded", limited.Threshold]</span>
                             }
                             else
                             {
-                                <span>再 @limited.Remaining 抽內必出限定。</span>
+                                <span>@L["overview.limitedRemaining", limited.Remaining]</span>
                             }
-                            <span>每個 S 弧盤有 @(pool.Pool.Pity!.LimitedChance!.Value.ToString("0%")) 是限定。</span>
+                            <span>@L["overview.limitedChance", pool.Pool.Pity!.LimitedChance!.Value.ToString("0%")]</span>
                         </p>
                     }
                     @if (kind != HistoryKind.ArcMiracleBox && pool.Data.SecondRankPity is { } second)
                     {
-                        <PityMeter Status="second" Label="距上次集點贈禮（A）" Id="@($"pity-a-{kind}")" />
+                        <PityMeter Status="second" Label="@L["overview.sinceA"]" Id="@($"pity-a-{kind}")" />
                         @if (second.Exceeded)
                         {
-                            <p class="pity-note warn" id="a-note-@kind">超過 @second.Threshold 抽還沒有 A，紀錄可能缺頁，或這些項目的稀有度沒有設定。</p>
+                            <p class="pity-note warn" id="a-note-@kind">@L["overview.aExceeded", second.Threshold]</p>
                         }
                         else
                         {
-                            <p class="pity-note" id="a-note-@kind">再 @second.Remaining 抽內必出 A：集點贈禮固定每 10 抽給一次</p>
+                            <p class="pity-note" id="a-note-@kind">@L["overview.aRemaining", second.Remaining]</p>
                         }
                     }
                 }
                 else
                 {
-                    <p class="pity-hero empty-pool"><strong>—</strong><span>@pool.Pool.Pity!.TopRankAt 抽內必出 @pool.TopLabel</span></p>
-                    <p class="pity-note">還沒有紀錄。<button class="link-inline" @onclick="() => OnStartCapture.InvokeAsync()">前往擷取</button></p>
+                    <p class="pity-hero empty-pool"><strong>—</strong><span>@L["overview.emptyGuarantee", pool.Pool.Pity!.TopRankAt, pool.TopLabel]</span></p>
+                    <p class="pity-note">@L["overview.emptyNote"]<button class="link-inline" @onclick="() => OnStartCapture.InvokeAsync()">@L["overview.goCapture"]</button></p>
                 }
             </article>
         }
@@ -114,16 +114,16 @@
     @if (_upcoming.Count > 0)
     {
         <section class="chart" id="schedule">
-            <h3>卡池預告</h3>
+            <h3>@L["overview.scheduleTitle"]</h3>
             <div class="table-scroll">
                 <table class="summary">
                     <thead>
                         <tr>
-                            <th>狀態</th>
-                            <th>類型</th>
-                            <th>卡池</th>
-                            <th>限定大獎</th>
-                            <th>期間</th>
+                            <th>@L["overview.colStatus"]</th>
+                            <th>@L["overview.colType"]</th>
+                            <th>@L["overview.colPool"]</th>
+                            <th>@L["overview.colFeatured"]</th>
+                            <th>@L["overview.colPeriod"]</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -131,33 +131,33 @@
                         {
                             <tr data-schedule="@entry.Id">
                                 <td class="@(entry.PhaseOn(_today) == SchedulePhase.Active ? "schedule-active" : "")">@StatusText(entry)</td>
-                                <td>@(entry.IsArc ? "弧盤" : "棋盤")@(entry.IsRerun ? "・復刻" : "")</td>
+                                <td>@TypeOf(entry)</td>
                                 <th scope="row">@entry.Name(Language)</th>
                                 <td>@entry.FeaturedName(Language)</td>
-                                <td class="schedule-dates">@entry.Starts.ToString("M/d") – @entry.Ends.ToString("M/d")@(entry.IsEstimate ? "（預估）" : "")</td>
+                                <td class="schedule-dates">@entry.Starts.ToString("M/d") – @entry.Ends.ToString("M/d")@(entry.IsEstimate ? L["overview.estimate"] : "")</td>
                             </tr>
                         }
                     </tbody>
                 </table>
             </div>
-            <p class="hint">期間以國際服為準，正確時間請以遊戲內公告為準；可在 mappings 資料夾的 schedule.csv 修改。</p>
+            <p class="hint">@L["overview.scheduleHint"]</p>
         </section>
     }
 
     <section class="chart">
-        <h3>各卡池統計</h3>
+        <h3>@L["overview.statsTitle"]</h3>
         <div class="table-scroll">
             <table class="summary" id="pool-summary">
                 <thead>
                     <tr>
-                        <th>卡池</th>
-                        <th class="num">總抽數</th>
-                        <th class="num">S 數量</th>
-                        <th class="num">其中限定</th>
-                        <th class="num">S 比例</th>
-                        <th class="num">平均間隔</th>
-                        <th class="num">中位數</th>
-                        <th class="num">最短 / 最長</th>
+                        <th>@L["overview.colPool"]</th>
+                        <th class="num">@L["overview.colTotal"]</th>
+                        <th class="num">@L["overview.colTopCount"]</th>
+                        <th class="num">@L["overview.colLimited"]</th>
+                        <th class="num">@L["overview.colTopRate"]</th>
+                        <th class="num">@L["overview.colAverage"]</th>
+                        <th class="num">@L["overview.colMedian"]</th>
+                        <th class="num">@L["overview.colRange"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -177,21 +177,21 @@
                             }
                             else
                             {
-                                <td class="num" colspan="7">尚無紀錄</td>
+                                <td class="num" colspan="7">@L["common.noRecords"]</td>
                             }
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
-        <p class="hint">間隔計算跨活動累積。最舊一筆 S 之前的抽數可能不在紀錄內，所以不計入平均。</p>
+        <p class="hint">@L["overview.statsHint"]</p>
     </section>
 
     <section class="chart">
-        <h3>最近的 S</h3>
+        <h3>@L["overview.recentTitle"]</h3>
         @if (_recent.Count == 0)
         {
-            <p class="no-match">還沒有抽到 S。</p>
+            <p class="no-match">@L["overview.recentNone"]</p>
         }
         else
         {
@@ -201,8 +201,8 @@
                     <li>
                         <span class="interval-date">@pull.Timestamp[..Math.Min(10, pull.Timestamp.Length)]</span>
                         <span class="interval-name" title="@pull.RewardId">@pull.Name</span>
-                        <span class="interval-tag">@label・@pull.FocusLabel</span>
-                        <span class="interval-value">@(pull.IsLowerBound ? "至少 " : "")@pull.PullsSpent 抽</span>
+                        <span class="interval-tag">@L["common.joined", label, pull.FocusLabel]</span>
+                        <span class="interval-value">@L["common.pulls", pull.IsLowerBound ? L["common.atLeast", pull.PullsSpent] : pull.PullsSpent.ToString()]</span>
                     </li>
                 }
             </ol>
@@ -224,16 +224,11 @@
     [Parameter]
     public IReadOnlyList<string> UnsetEvents { get; set; } = [];
 
-    private static string RangeOf(LuckTier tier) => tier switch
+    private string TypeOf(ScheduledEvent entry)
     {
-        LuckTier.VeryUnlucky => "−2σ 以下",
-        LuckTier.Unlucky => "−2 ～ −1σ",
-        LuckTier.SlightlyUnlucky => "−1 ～ −0.5σ",
-        LuckTier.SlightlyLucky => "+0.5 ～ +1σ",
-        LuckTier.Lucky => "+1 ～ +2σ",
-        LuckTier.VeryLucky => "+2σ 以上",
-        _ => "±0.5σ 內",
-    };
+        var kind = entry.IsArc ? L["kind.arc"] : L["kind.board"];
+        return entry.IsRerun ? L["overview.rerun", kind] : kind;
+    }
 
     [Parameter]
     public IReadOnlyList<ScheduledEvent> Schedule { get; set; } = [];
@@ -242,8 +237,8 @@
     public string Language { get; set; } = RewardSchema.Chinese;
 
     private string StatusText(ScheduledEvent entry) => entry.PhaseOn(_today) == SchedulePhase.Active
-        ? $"進行中，剩 {entry.DaysLeft(_today)} 天"
-        : $"{entry.DaysUntilStart(_today)} 天後開始";
+        ? L["overview.active", entry.DaysLeft(_today)]
+        : L["overview.upcoming", entry.DaysUntilStart(_today)];
 
     [Parameter, EditorRequired]
     public IReadOnlyList<PoolHistory> Histories { get; set; } = [];
@@ -263,9 +258,9 @@
         _upcoming = EventSchedule.Visible(Schedule, _today);
         _pools =
         [
-            Build(PoolInfo.LimitedCharacter, "限定棋盤", "S"),
-            Build(PoolInfo.Permanent, "常駐棋盤", "S"),
-            Build(PoolInfo.ArcMiracleBox, "弧盤研募", "S 弧盤"),
+            Build(PoolInfo.LimitedCharacter),
+            Build(PoolInfo.Permanent),
+            Build(PoolInfo.ArcMiracleBox),
         ];
         _overall = LuckModel.Combine(_pools.Select(pool => pool.Data?.Luck));
         _recent = _pools.Where(pool => pool.Data is not null)
@@ -281,9 +276,9 @@
             ? pull with { PullsSpent = pull.LimitedSpent ?? pull.PullsSpent, IsLowerBound = pull.IsLimitedLowerBound }
             : pull;
 
-    private PoolCard Build(PoolInfo poolInfo, string label, string topLabel)
+    private PoolCard Build(PoolInfo poolInfo)
     {
         var history = Histories.FirstOrDefault(item => item.Pool.Kind == poolInfo.Kind);
-        return new PoolCard(poolInfo, label, topLabel, history is null ? null : HistoryAnalyzer.Analyze(history, NameOf, unsetEvents: UnsetEvents));
+        return new PoolCard(poolInfo, Labels.Pool(poolInfo.Kind), Labels.TopRank(poolInfo.Kind), history is null ? null : HistoryAnalyzer.Analyze(history, NameOf, unsetEvents: UnsetEvents));
     }
 }

@@ -4,13 +4,13 @@
 <div class="pity-meter" id="@Id">
     <div class="pity-line">
         <span class="pity-label">@Label</span>
-        <span class="pity-count"><span class="pity-now">@(Status.IsLowerBound ? "至少 " : "")@Status.Current</span> / @Status.Threshold 抽</span>
+        <span class="pity-count"><span class="pity-now">@(Status.IsLowerBound ? L["common.atLeast", Status.Current] : Status.Current.ToString())</span> @L["pity.of", Status.Threshold]</span>
     </div>
     <div class="pity-bar" role="progressbar" aria-label="@Label" aria-valuenow="@Math.Min(Status.Current, Status.Threshold)" aria-valuemin="0" aria-valuemax="@Status.Threshold">
         <span style="width:@Width"></span>
         @if (Status.RisesFrom is { } rise)
         {
-            <i class="pity-mark" style="left:@Percent((double)rise / Status.Threshold)" title="第 @rise 抽起機率上升"></i>
+            <i class="pity-mark" style="left:@Percent((double)rise / Status.Threshold)" title="@L["pity.riseTitle", rise]"></i>
         }
     </div>
 </div>

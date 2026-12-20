@@ -1,4 +1,5 @@
 using System.Globalization;
+using NteOmikuji.Core.Localization;
 
 namespace NteOmikuji.Core.Mapping;
 
@@ -56,7 +57,7 @@ public static class EventSchedule
         {
             if (!TryDate(row.Get("starts"), out var starts) || !TryDate(row.Get("ends"), out var ends))
             {
-                issues.Add($"{file} 第 {row.Line} 行：日期應為 {DateFormat}。");
+                issues.Add(UiText.Current["error.scheduleDate", file, row.Line, DateFormat]);
                 continue;
             }
             int.TryParse(row.Get("phase"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var phase);
