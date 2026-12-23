@@ -1,0 +1,256 @@
+@using System.Globalization
+@using NteOmikuji.Core.Analysis
+@inject AppState State
+
+<div class="page mystery" id="mystery-box">
+    <div class="toolbar">
+        <div>
+            <h2 class="page-title" id="pool-title">@Labels.Pool(HistoryKind.MysteryBox)</h2>
+            <p class="hint">@L["mystery.rule", MysteryBoxAnalyzer.BoxSize]</p>
+        </div>
+        @if (OnShare.HasDelegate && _views.Count > 0)
+        {
+            <div class="actions">
+                <button id="share-mystery" @onclick="() => OnShare.InvokeAsync()">@L["mystery.share"]</button>
+            </div>
+        }
+    </div>
+
+    @if (_overall.Boxes > 0)
+    {
+        <section class="chart mystery-overall" id="mystery-overall" title="@L["mystery.overallTitleHint"]">
+            <div class="mystery-head">
+                <div class="mystery-name">
+                    <h3>@L["mystery.overallTitle"]</h3>
+                    <span class="hint">@L["mystery.overallFacts", _overall.Boxes, _overall.Pulls]</span>
+                </div>
+            </div>
+            <div class="mystery-luck">
+                <span class="mystery-luck-item" data-role="overall-grand">
+                    <span class="mystery-luck-label">@L["mystery.luckGrand"]</span>
+                    @Tag(_overall.Main)
+                    @if (_overall.Main is { } main)
+                    {
+                        <span class="luck-detail">@Detail(main)</span>
+                    }
+                </span>
+                @if (_overall.HasMinorValue)
+                {
+                    <span class="mystery-luck-item" data-role="overall-combined">
+                        <span class="mystery-luck-label">@L["mystery.luckCombined"]</span>
+                        @Tag(_overall.Combined)
+                        @if (_overall.Combined is { } combined)
+                        {
+                            <span class="luck-detail">@Detail(combined)</span>
+                        }
+                    </span>
+                }
+            </div>
+        </section>
+    }
+
+    @if (_views.Count == 0)
+    {
+        <div class="panel empty">
+            <h2>@L["home.emptyPoolTitle"]</h2>
+            <p>@L["mystery.empty"]</p>
+        </div>
+    }
+
+    @foreach (var view in _views)
+    {
+        var pool = view.Pool;
+        <section class="chart mystery-pool" data-pool="@pool.Id">
+            <div class="mystery-head">
+                <div class="mystery-name">
+                    <h3>@PoolName(pool)</h3>
+                    @if (pool.Id.Length == 0)
+                    {
+                        <span class="hint">@L["mystery.unnamedHint"]</span>
+                    }
+                </div>
+                <div class="mystery-status">
+                    <span class="mystery-count" data-role="pulls"><strong>@pool.Pulls</strong> / @MysteryBoxAnalyzer.BoxSize</span>
+                    @if (pool.GrandPrizeAt is { } at)
+                    {
+                        <span class="mystery-chip grand" data-role="grand-at">@L["mystery.grandAt", at]</span>
+                    }
+                    else if (pool.GrandPrizeSet)
+                    {
+                        <span class="mystery-chip" data-role="grand-at">@L["mystery.grandMissing"]</span>
+                    }
+                    else if (pool.Id.Length > 0)
+                    {
+                        <span class="badge" data-role="grand-unset">@L["mystery.grandUnset"]</span>
+                        @if (OnOpenSettings.HasDelegate)
+                        {
+                            <button class="link-inline" @onclick="() => OnOpenSettings.InvokeAsync()">@L["mystery.setGrand"]</button>
+                        }
+                    }
+                </div>
+            </div>
+            <div class="pity-bar" role="progressbar" aria-label="@PoolName(pool)" aria-valuenow="@Math.Min(pool.Pulls, MysteryBoxAnalyzer.BoxSize)" aria-valuemin="0" aria-valuemax="@MysteryBoxAnalyzer.BoxSize"><span style="width:@(Percent(pool))%"></span></div>
+
+            @if (pool.GrandPrizeSet)
+            {
+                @if (view.Box is null)
+                {
+                    <p class="hint" data-role="no-model">@L["mystery.noModel"]</p>
+                }
+                else
+                {
+                    <div class="mystery-luck" title="@L["mystery.luckTitle", pool.Pulls]">
+                        <span class="mystery-luck-item" data-role="luck-grand">
+                            <span class="mystery-luck-label">@L["mystery.luckGrand"]</span>
+                            @Tag(view.Main)
+                            @if (view.Main is { } main)
+                            {
+                                <span class="luck-detail">@Detail(main)</span>
+                            }
+                        </span>
+                        @if (pool.GrandPrizeOnLastDraw)
+                        {
+                            <span class="mystery-chip pity" data-role="pity" title="@L["mystery.pityTitle"]">@L["mystery.pity"]</span>
+                        }
+                        @if (view.HasMinorValue)
+                        {
+                            <span class="mystery-luck-item" data-role="luck-combined">
+                                <span class="mystery-luck-label">@L["mystery.luckCombined"]</span>
+                                @Tag(view.Combined)
+                                @if (view.Combined is { } combined)
+                                {
+                                    <span class="luck-detail">@Detail(combined)</span>
+                                }
+                            </span>
+                        }
+                    </div>
+                    @if (CostText(view) is { } cost)
+                    {
+                        <p class="hint" data-role="cost">@cost</p>
+                    }
+                }
+                <p class="hint">
+                    @L["mystery.grandList", Names(view.Grand)]
+                    @if (view.Minor.Count > 0)
+                    {
+                        <span>　@L["mystery.minorList", Names(view.Minor)]</span>
+                    }
+                </p>
+                <details class="mystery-values">
+                    <summary>@L["mystery.values"]</summary>
+                    <p class="hint">@L["mystery.valuesHint"]</p>
+                    <div class="mystery-value-list">
+                        @foreach (var reward in view.Grand.Concat(view.Minor))
+                        {
+                            var id = reward;
+                            var isGrand = view.Grand.Contains(id, StringComparer.OrdinalIgnoreCase);
+                            <label class="mystery-value" data-reward="@id">
+                                <span class="@(isGrand ? "draw-tag" : "draw-tag minor")">@(isGrand ? L["mystery.grandPrize"] : L["mystery.minorPrize"])</span>
+                                <span class="mystery-value-name">@(State.RewardName(id) ?? id)</span>
+                                <input type="number" min="0" step="0.05" aria-label="@L["mystery.valueLabel", State.RewardName(id) ?? id]"
+                                       value="@State.MysteryValue(pool.Id, id).ToString("0.###", CultureInfo.InvariantCulture)"
+                                       @onchange="change => SetValue(pool.Id, id, change.Value as string)" />
+                            </label>
+                        }
+                    </div>
+                    <button class="link-button" data-action="reset-values" @onclick="() => State.ResetMysteryValues(pool.Id)">@L["mystery.resetValues"]</button>
+                </details>
+            }
+
+            <ol class="mystery-draws">
+                @foreach (var draw in pool.Draws)
+                {
+                    <li class="@DrawClass(draw)" data-draw="@draw.Number">
+                        <span class="draw-no">@draw.Number</span>
+                        <span class="draw-reward">
+                            <span class="@RankClass(draw.Row)"></span>
+                            <span class="draw-name" title="@draw.Row.RewardId">@State.DisplayName(draw.Row)</span>
+                            @if (draw.Row.Quantity is { } quantity && quantity > 1)
+                            {
+                                <span class="draw-qty">×@quantity.ToString("N0")</span>
+                            }
+                        </span>
+                        @if (draw.IsGrandPrize)
+                        {
+                            <span class="draw-tag">@L["mystery.grandPrize"]</span>
+                        }
+                        else if (draw.IsMinorPrize)
+                        {
+                            <span class="draw-tag minor">@L["mystery.minorPrize"]</span>
+                        }
+                        <span class="draw-time">@TimeOf(draw.Row.TimestampDecoded)</span>
+                    </li>
+                }
+                @for (var number = pool.Pulls + 1; number <= MysteryBoxAnalyzer.BoxSize; number++)
+                {
+                    <li class="mystery-draw empty" data-draw="@number"><span class="draw-no">@number</span></li>
+                }
+            </ol>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public PoolHistory? History { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpenSettings { get; set; }
+
+    [Parameter]
+    public EventCallback OnShare { get; set; }
+
+    private IReadOnlyList<MysteryBoxReport> _views = [];
+    private MysteryBoxOverall _overall = new(null, null, 0, 0, false);
+
+    protected override void OnParametersSet()
+    {
+        _views = MysteryBoxReports.Build(History?.Rows ?? [], State.MysteryBoxes, State.GrandPrizes, State.MinorPrizes, State.MysteryValue);
+        _overall = MysteryBoxReports.Overall(_views);
+    }
+
+    private void SetValue(string pool, string reward, string? text)
+    {
+        var trimmed = text?.Trim() ?? "";
+        State.SetMysteryValue(pool, reward, trimmed.Length > 0 && double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null);
+    }
+
+    private RenderFragment Tag(LuckScore? score) => score is { } known
+        ? @<span class="@($"luck-tag {LuckTag.ToneOf(known.Tier)}")" data-tier="@known.Tier">@known.Label</span>
+        : @<span class="luck-tag luck-none">@L["common.undetermined"]</span>;
+
+    private string Detail(LuckScore score) =>
+        L["mystery.luckDetail", score.TopText, score.Sigma.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture)];
+
+    private string? CostText(MysteryBoxReport view)
+    {
+        if (view.Box is not { } box || view.ExpectedCost is not { } expected)
+        {
+            return null;
+        }
+        var average = Math.Round(expected).ToString("N0");
+        return view.Pool.GrandPrizeAt is { } at
+            ? L["mystery.costGot", box.CostOf(at).ToString("N0"), average]
+            : L["mystery.costPending", box.CostOf(view.Pool.Pulls).ToString("N0"), average];
+    }
+
+    private string Names(IEnumerable<string> rewards) => string.Join("、", rewards.Select(id => State.RewardName(id) ?? id));
+
+    private string PoolName(MysteryBoxPool pool) =>
+        pool.Id.Length == 0 ? L["mystery.unnamedPool"] : State.MysteryBoxName(pool.Id);
+
+    private static int Percent(MysteryBoxPool pool) => Math.Min(100, pool.Pulls * 100 / MysteryBoxAnalyzer.BoxSize);
+
+    private static string DrawClass(MysteryBoxDraw draw) =>
+        draw.IsGrandPrize ? "mystery-draw grand" : draw.IsMinorPrize ? "mystery-draw minor" : "mystery-draw";
+
+    private string RankClass(HistoryRow row) => (State.RewardRank(row.RewardId) ?? row.RewardRank ?? "").ToUpperInvariant() switch
+    {
+        "S" => "rank rank-s",
+        "A" => "rank rank-a",
+        "B" => "rank rank-b",
+        _ => "rank",
+    };
+
+    private static string TimeOf(string timestamp) => timestamp.Length >= 16 ? timestamp[5..16] : timestamp;
+}

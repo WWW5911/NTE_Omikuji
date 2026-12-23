@@ -29,6 +29,7 @@
                     <th class="col-type">@L["events.colPool"]</th>
                     <th>@L["events.colId"]</th>
                     <th title="@L["events.colFeaturedTitle"]">@L["events.colFeatured"]</th>
+                    <th title="@L["events.colMinorTitle"]">@L["events.colMinor"]</th>
                     <th>@L["events.colName"]</th>
                     <th class="col-count" title="@L["common.countTitle"]">@L["common.count"]</th>
                     <th class="col-action"></th>
@@ -50,6 +51,12 @@
                         </td>
                         <td>
                             <input class="cell" data-col="featured" list="@ListFor(id)" aria-label="@L["events.cellFeatured", id]" value="@EventEntry.JoinFeatured(row.Featured)" @onchange="change => State.SaveEvent(id, change.Value as string)" />
+                        </td>
+                        <td>
+                            @if (MysteryBoxDecoder.IsPoolId(id))
+                            {
+                                <input class="cell" data-col="minor" list="@ListFor(id)" aria-label="@L["events.cellMinor", id]" value="@EventEntry.JoinFeatured(row.Minor ?? [])" @onchange="change => State.SaveEventMinor(id, change.Value as string)" />
+                            }
                         </td>
                         <td class="event-names">
                             @foreach (var reward in row.Featured)
@@ -88,6 +95,15 @@
             <option value="@reward.Id">@State.RewardName(reward.Id)</option>
         }
     </datalist>
+    @foreach (var pool in MysteryPools)
+    {
+        <datalist id="@MysteryList(pool.Key)">
+            @foreach (var reward in pool.Value)
+            {
+                <option value="@reward">@State.RewardName(reward)</option>
+            }
+        </datalist>
+    }
 </div>
 
 @code {
@@ -106,9 +122,19 @@
 
     private static bool IsArc(string id) => id.StartsWith(ArcEventPrefix, StringComparison.OrdinalIgnoreCase);
 
-    private string PoolLabel(string id) => IsArc(id) ? L["kind.arc"] : L["kind.board"];
+    private string PoolLabel(string id) => MysteryBoxDecoder.IsPoolId(id) ? L["pool.mysteryBox"] : IsArc(id) ? L["kind.arc"] : L["kind.board"];
 
-    private static string ListFor(string id) => IsArc(id) ? "featured-arcs" : "featured-characters";
+    private static string ListFor(string id) => MysteryBoxDecoder.IsPoolId(id) ? MysteryList(id) : IsArc(id) ? "featured-arcs" : "featured-characters";
+
+    private static string MysteryList(string id) => $"featured-mystery-{id.ToLowerInvariant()}";
+
+    /// <summary>A Mystery Box's grand prize can be any kind of reward, so each pool offers what has come out of it.</summary>
+    private Dictionary<string, List<string>> MysteryPools =>
+        State.Histories.Where(history => history.Pool.Kind == HistoryKind.MysteryBox)
+            .SelectMany(history => history.Rows)
+            .Where(row => MysteryBoxDecoder.IsPoolId(row.EventId) && row.RewardId.Length > 0)
+            .GroupBy(row => row.EventId!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Select(row => row.RewardId).Distinct(StringComparer.OrdinalIgnoreCase).ToList(), StringComparer.OrdinalIgnoreCase);
 
     private IEnumerable<RewardEntry> TopRanks(string type) =>
         State.Rewards.Entries.Where(entry => entry.Type.Equals(type, StringComparison.OrdinalIgnoreCase) && entry.Rank.Equals("S", StringComparison.OrdinalIgnoreCase));

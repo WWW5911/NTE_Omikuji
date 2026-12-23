@@ -19,7 +19,17 @@
                 <button id="share-template-@id" class="@(_template == id ? "tab active" : "tab")" aria-pressed="@(_template == id)" @onclick="() => SetTemplate(id)">@label</button>
             }
         </div>
-        @if (_template != "overview")
+        @if (_template == "mystery")
+        {
+            <select id="share-mystery" aria-label="@L["share.mysteryLabel"]" @bind="_mystery">
+                <option value="">@L["share.allMystery"]</option>
+                @foreach (var report in MysteryReports)
+                {
+                    <option value="@report.Pool.Id">@MysteryName(report.Pool.Id)</option>
+                }
+            </select>
+        }
+        else if (_template != "overview")
         {
             <select id="share-pool" aria-label="@L["share.poolLabel"]" @bind="_selected">
                 @if (_template == "luck")
@@ -72,7 +82,7 @@
 </div>
 
 @code {
-    private (string Id, string Label)[] Templates => [("overview", L["share.templateOverview"]), ("luck", L["share.templateLuck"]), ("pool", L["share.templatePool"])];
+    private (string Id, string Label)[] Templates => [("overview", L["share.templateOverview"]), ("luck", L["share.templateLuck"]), ("pool", L["share.templatePool"]), ("mystery", L["share.templateMystery"])];
     private (string Id, string Label)[] Themes => [("sakura", L["share.themeSakura"]), ("sumi", L["share.themeSumi"])];
     private static IEnumerable<(HistoryKind Kind, string Label)> Pools =>
         new[] { HistoryKind.LimitedCharacter, HistoryKind.Permanent, HistoryKind.ArcMiracleBox }.Select(kind => (kind, Labels.Pool(kind)));
@@ -97,6 +107,9 @@
     private ElementReference _canvas;
     private string _template = "overview";
     private string _selected = WholeAccount;
+
+    /// <summary>The Mystery Box to share, or empty for all of them.</summary>
+    private string _mystery = "";
     private bool _showUid;
     private bool _busy;
     private bool _savedFile;
@@ -109,6 +122,10 @@
         {
             _template = StartTemplate;
             _selected = Key(target);
+        }
+        else if (StartTemplate == "mystery")
+        {
+            _template = StartTemplate;
         }
     }
 
@@ -148,13 +165,30 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var card = ShareCardBuilder.Build(State.Histories, State.DisplayName, State.UnsetEvents, DateOnly.FromDateTime(DateTime.Now), _showUid ? State.Account : null, State.EventName, SelectedTarget);
+        if (_template == "mystery")
+        {
+            var reports = MysteryReports;
+            var chosen = reports.Where(report => _mystery.Length == 0 || report.Pool.Id.Equals(_mystery, StringComparison.OrdinalIgnoreCase)).ToList();
+            card = card with
+            {
+                MysteryBoxes = chosen.Select(report => ShareCardBuilder.MysteryBox(report, MysteryName(report.Pool.Id), id => State.RewardName(id) ?? id)).ToList(),
+                MysteryOverall = _mystery.Length == 0 && reports.Count > 1 ? ShareCardBuilder.MysteryOverall(MysteryBoxReports.Overall(reports)) : null,
+            };
+        }
         await JS.InvokeVoidAsync("nteShare.draw", _canvas, card, _template, _theme, _selected == WholeAccount, L.Section(CardTextPrefix));
     }
 
     private async Task<byte[]> ImageAsync() => Convert.FromBase64String(await JS.InvokeAsync<string>("nteShare.png", _canvas));
 
+    private IReadOnlyList<MysteryBoxReport> MysteryReports =>
+        MysteryBoxReports.Build(State.Histories.FirstOrDefault(history => history.Pool.Kind == HistoryKind.MysteryBox)?.Rows ?? [],
+            State.MysteryBoxes, State.GrandPrizes, State.MinorPrizes, State.MysteryValue);
+
+    private string MysteryName(string id) => id.Length == 0 ? L["mystery.unnamedPool"] : State.MysteryBoxName(id);
+
     private string FileLabel => (_template, SelectedTarget) switch
     {
+        ("mystery", _) => _mystery.Length == 0 ? "mystery" : $"mystery_{ShareCardBuilder.FileLabel(new ShareTarget(HistoryKind.MysteryBox, _mystery))}",
         ("overview", _) or (_, null) => _template,
         ("luck", { } target) => $"luck_{ShareCardBuilder.FileLabel(target)}",
         (_, { } target) => ShareCardBuilder.FileLabel(target),

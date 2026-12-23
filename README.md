@@ -14,6 +14,7 @@ README 裡的畫面都使用模擬資料。
 
 - **沒有人維護也能繼續用**：遊戲更新後，獎勵名稱、稀有度和每期限定大獎都能在介面裡自己補上，不用等程式更新，詳見[下方說明](#沒有人維護也能繼續用)
 - 擷取限定棋盤、常駐棋盤、弧盤研募、盲盒的抽卡紀錄和成就
+- 盲盒依期列出第幾抽抽到大獎和小獎，依遊戲權重精確評估運氣，詳見[盲盒](#盲盒)
 - 顯示三個卡池的保底進度和距離保底的抽數
 - 用七個等級標示整體、每個卡池、每一期的運氣
 - 把紀錄累積存檔，更新前自動備份
@@ -51,6 +52,7 @@ README 裡的畫面都使用模擬資料。
 | --- | --- | --- |
 | 新獎勵 | 保留遊戲原字串，排在最上面並標示「未對應」 | 在 **獎勵與卡池設定** 填名稱、稀有度和關注類別 |
 | 新活動、新限定大獎 | 標示「未設定」，受影響的卡池顯示「無法判定」 | 在 **活動卡池** 填這期的限定大獎 |
+| 新一期盲盒 | 抽數照常顯示，標示「未設定大獎」 | 在 **活動卡池** 填大獎和小獎。運氣要等 `mystery_boxes.csv` 有這期的權重 |
 | 新語言 | 名稱依序改用英文、中文、其他語言 | 按 **新增語言**，再填名稱 |
 | 介面翻譯有錯，或想要新的介面語言 | 介面目前有繁體中文和英文 | 在 `locales` 放翻譯檔，見[介面語言](#介面語言) |
 | 新的卡池預告 | 總覽不會顯示 | 編輯 `mappings\schedule.csv` |
@@ -127,7 +129,7 @@ ForkLottery_Elyms,fork_EchoesOnHold
 
 ### 把維護成果分享給別人
 
-- `mappings` 資料夾裡的四個 CSV 就是全部的對應資料，複製給別人放到同一個資料夾就能用，Excel 也能開。
+- `mappings` 資料夾裡的五個 CSV 就是全部的對應資料，複製給別人放到同一個資料夾就能用，Excel 也能開。
 - 獎勵和成就對應也可以在 **原始紀錄** 的匯入分頁匯入，只會新增或更新檔案裡有的項目。
 - 想接手維護的話，可以 fork 本專案並更新 `src/NteOmikuji.Core/Mappings` 裡的檔案。使用者在 `user_data\settings.json` 把 `MappingSource` 設成那個資料夾的 HTTPS 網址，**從 GitHub 更新** 就會改從那裡下載，例如：
 
@@ -208,7 +210,7 @@ ForkLottery_Elyms,fork_EchoesOnHold
 
 ## 分享圖
 
-在左側選單開啟 **分享圖**，或在卡池頁、活動頁按 **分享抽卡**、**分享運氣**。可以儲存 PNG 或複製到剪貼簿，有淺色的「櫻」和深色的「墨」兩種配色。
+在左側選單開啟 **分享圖**，或在卡池頁、活動頁按 **分享抽卡**、**分享運氣**，盲盒頁按 **分享**。可以儲存 PNG 或複製到剪貼簿，有淺色的「櫻」和深色的「墨」兩種配色。
 
 UID 預設不顯示。勾選後也只顯示遮蔽中段的版本，例如 `214*******56`。
 
@@ -217,6 +219,7 @@ UID 預設不顯示。勾選後也只顯示遮蔽中段的版本，例如 `214**
 | 總覽 | 1920×1080 | 整體運氣，三個卡池的保底和出貨歷程 |
 | 運氣 | 1080×1080 | 運氣等級和在分布上的位置，可選整體、卡池或某一期 |
 | 單池 | 寬 1080，高最多 1350 | 一個卡池或一期的數字和每次出貨的抽數 |
+| 盲盒 | 寬 1080，高依期數 | 每期第幾抽抽到大獎和小獎，以及兩個運氣分數。可選全部盲盒或單一期 |
 
 ![總覽範本](docs/images/share-overview.png)
 
@@ -224,6 +227,8 @@ UID 預設不顯示。勾選後也只顯示遮蔽中段的版本，例如 `214**
   <img src="docs/images/share-luck.png" width="49%" alt="運氣範本">
   <img src="docs/images/share-pool.png" width="49%" alt="單池範本">
 </p>
+
+![盲盒範本，單一期，墨配色](docs/images/share-mystery-single.png)
 
 ## 獎勵與卡池設定
 
@@ -274,6 +279,8 @@ UID 預設不顯示。勾選後也只顯示遮蔽中段的版本，例如 `214**
 
 紀錄裡出現新活動時，會標示「未設定」。填好之前，這期的獎勵依關注類別判斷，受影響的卡池會顯示「無法判定」。
 
+盲盒的每一期也列在這裡，`featured` 填大獎，`minor` 填小獎，用法見[盲盒](#盲盒)。
+
 `mappings\schedule.csv` 記錄公告的活動和期間，只用於 **總覽** 的卡池預告。日期是預估的列，`estimate` 欄不留空。新活動的 `event_id` 要等實際擷取到才知道，先留空。
 
 ## 匯入和匯出
@@ -312,7 +319,7 @@ UID 預設不顯示。勾選後也只顯示遮蔽中段的版本，例如 `214**
 | `user_data\<uid>_<卡池>_partial_<時間>.json` | 沒抓到第 1 頁的擷取，和累積紀錄分開存，不計入統計 |
 | `user_data\backups` | 更新前的舊檔。每次啟動後第一次更新某份紀錄前備份，每份留最近 10 個 |
 | `user_data\changes\<uid>_<卡池>.jsonl` | 已存紀錄被新資料改動時，改動前後的內容。只會增加，不會自動刪除 |
-| `mappings` | `rewards.csv`、`achievements.csv`、`events.csv`、`schedule.csv` |
+| `mappings` | `rewards.csv`、`achievements.csv`、`events.csv`、`schedule.csv`、`mystery_boxes.csv` |
 | `mappings\upstream` | 上次從 GitHub 下載的版本，還沒下載過時是內建資料。用來分辨你改過的內容，不要手動編輯 |
 | `exports` | 匯出的 CSV 和分享圖 |
 | `debug_packets` | 除錯封包紀錄 |
@@ -347,11 +354,48 @@ UID 預設不顯示。勾選後也只顯示遮蔽中段的版本，例如 `214**
 
 ## 盲盒
 
-可以擷取，紀錄會顯示在 **原始紀錄**，也會存檔和匯出。目前沒有分析頁，規劃記在 [TODO.md](TODO.md)。
+左側選單的 **盲盒** 依期列出每個盲盒抽了幾抽、第幾抽抽到什麼，並依遊戲權重評估運氣。各期照推出順序排列，最新的在最上面。
 
-- 每個盲盒都是 15 抽，每期的機率和大獎不同。
-- 所有盲盒存在同一個檔案，用 `pool_id` 區分。
-- 已用真實封包驗證一個有抽和一個沒抽的盲盒。兩個都有抽的情況還沒驗證。
+![盲盒分享圖：六期盲盒，從歐皇到微非](docs/images/share-mystery.png)
+
+上圖是照遊戲權重模擬的六期盲盒，刻意挑了大起大落的結果：
+
+| 盲盒 | 抽到什麼 | 大獎 | 含小獎 |
+| --- | --- | --- | --- |
+| 露營環遊記 | 大獎 OFFLINE 第 13 抽，小獎奇蹟花車第 4 抽就出 | 歐洲 | 歐皇 |
+| 所行皆坦途 | 抽了 12 抽，大獎和兩個小獎都還沒出 | 正常 | 微非 |
+| 駿影疾馳 | 兩台保時捷拖到第 14、15 抽 | 微非（大保底） | — |
+| 逐光破浪 | 大獎 Tide 最後一抽才出，三件時裝前 3 抽就到齊 | 正常（大保底） | 歐洲 |
+| 霓虹撕裂時 | 大獎 Draco 第 15 抽、小獎授勳日第 14 抽，全部壓到最後 | 正常（大保底） | 微非 |
+| 失速狂飆 | 第 6 抽就出 Porsche 918 Spyder，小獎最佳拍檔還沒抽到 | 歐皇 | 歐皇 |
+
+所有盲盒加總後，大獎是正常、含小獎是歐洲。失速狂飆雖然是歐皇，但只抽 6 抽、花得少，在總和裡占比小。
+
+### 規則
+
+- 每個盲盒有 15 個獎品，抽過的不會再出現，抽滿 15 抽就拿到全部。環石價格逐抽遞增，多數期從 50 到 2,200，抽完共 12,980；霓虹撕裂時較便宜，抽完共 5,980。
+- 每個獎品在每一抽的權重記在 `mappings\mystery_boxes.csv`，取自遊戲資料。大獎通常前 5 抽權重為 0，第 6 抽起才可能出現。
+- 大獎和小獎記在 `mappings\events.csv`：大獎在 `featured` 欄，小獎在 `minor` 欄。小獎是遊戲說明裡和大獎一起標成橘字的獎品。新的一期可以在 **獎勵與卡池設定 → 活動卡池** 自己填。
+
+### 運氣怎麼算
+
+- 盲盒抽完一定拿到全部，看數量分不出歐非，只能看順序。每個大獎、小獎得「價值 ×（抽到它之後到最後一抽還要花的環石）」，越早出、之後還要花越多，分數越高。
+- 分數跟「同樣抽 n 抽」的所有可能結果精確比排名，同分算一半，分級和其他卡池相同。所有可能的抽法都直接算出，不是模擬。
+- **大獎** 只算大獎；**含小獎** 大獎和小獎一起算，兩個分數並列。
+- 大獎在第 15 抽才出時標示 **大保底**。約三分之二的人都是最後一抽才拿到大獎，所以只看大獎時頂多算正常偏非，但這是花費最高的結果。
+- 頁面也會顯示抽到大獎時花了多少環石，以及平均要花多少。
+- **所有盲盒** 把每期的分數分布卷積成總分分布再排名。分數單位都是「價值 × 環石」，花得越多的一期占比越重。
+- 沒有權重資料的期數，只顯示抽數和大小獎，運氣顯示無法評估。
+
+### 價值設定
+
+每期的 **價值設定** 可以調整每個大獎、小獎值多少，存在 `user_data\settings.json`。預設大獎 1、小獎合計 0.75 平分，例如兩個小獎各 0.375。設成 0 就不算；所有小獎都是 0 時，不顯示含小獎分數。
+
+### 擷取
+
+- 在遊戲打開盲盒的抽取紀錄，手動翻頁即可。所有盲盒存在同一個檔案，用 `pool_id` 區分。
+- 1.4 版以前的紀錄沒有記下是哪一期，會歸在「未標示的盲盒」。
+- 已用真實封包驗證一個有抽和一個沒抽的盲盒。兩個都有抽的盲盒在同一次擷取中出現的情況還沒驗證。
 
 ## 除錯封包
 
@@ -406,7 +450,7 @@ dotnet publish src\NteOmikuji.App -p:PublishProfile=Portable
 
 ## English
 
-NTE Omikuji is an unofficial Windows app that reads your own Neverness to Everness pull history from game traffic, shows pity and luck for each pool and event, and exports JSON, CSV and share images. Download `NteOmikuji.exe` and run it; nothing else needs installing. Start the capture before pressing Start on the game's main menu, then open the in-game history and scroll down from page 1. Build instructions are under 開發 above. The app needs no server: if this project stops being updated, you can keep maintaining reward names, ranks and event data yourself from the settings page, or point `MappingSource` in `user_data\settings.json` at someone else's HTTPS copy of the mapping files. The interface is in Traditional Chinese and English and follows the Windows language; change it under Account → Interface language. To fix a translation or add a language, press Open locales on the Account page, copy `_en.json` to a file named after the language code (such as `ja.json`), translate what you need, and press Reload translations. Anything left out shows in English.
+NTE Omikuji is an unofficial Windows app that reads your own Neverness to Everness pull history from game traffic, shows pity and luck for each pool and event, and exports JSON, CSV and share images. Download `NteOmikuji.exe` and run it; nothing else needs installing. Start the capture before pressing Start on the game's main menu, then open the in-game history and scroll down from page 1. Build instructions are under 開發 above. The app needs no server: if this project stops being updated, you can keep maintaining reward names, ranks and event data yourself from the settings page, or point `MappingSource` in `user_data\settings.json` at someone else's HTTPS copy of the mapping files. The interface is in Traditional Chinese and English and follows the Windows language; change it under Account → Interface language. To fix a translation or add a language, press Open locales on the Account page, copy `_en.json` to a file named after the language code (such as `ja.json`), translate what you need, and press Reload translations. Anything left out shows in English. The Mystery Box page lists each box's draws and the draw that brought each grand and minor prize, and ranks luck exactly from the game's own weights, with one score for the grand prizes and one that counts the minor prizes too; set what each prize is worth under Prize values.
 
 ## 支援的匯出檔
 

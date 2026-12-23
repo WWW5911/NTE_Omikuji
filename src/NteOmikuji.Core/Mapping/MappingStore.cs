@@ -7,7 +7,7 @@ using NteOmikuji.Core.Localization;
 namespace NteOmikuji.Core.Mapping;
 
 /// <param name="Catalog">Null when a file could not be used, so the caller keeps its previous mappings.</param>
-public sealed record MappingLoadResult(RewardCatalog? Catalog, RewardTable Rewards, IReadOnlyList<string> Issues, EventTable? Events = null, IReadOnlyList<ScheduledEvent>? Schedule = null);
+public sealed record MappingLoadResult(RewardCatalog? Catalog, RewardTable Rewards, IReadOnlyList<string> Issues, EventTable? Events = null, IReadOnlyList<ScheduledEvent>? Schedule = null, MysteryBoxTable? MysteryBoxes = null);
 
 /// <summary>Owns the user-editable mapping CSVs in a folder beside the app.</summary>
 public sealed class MappingStore(string folder)
@@ -19,11 +19,12 @@ public sealed class MappingStore(string folder)
     /// <summary>What the event table was called in earlier versions.</summary>
     private const string FormerEventsFile = "banners.csv";
     public const string ScheduleFile = "schedule.csv";
+    public const string MysteryBoxesFile = "mystery_boxes.csv";
 
     /// <summary>Where the last downloaded copies are kept, to tell what changed upstream from what was edited here.</summary>
     private const string UpstreamFolder = "upstream";
 
-    public static readonly IReadOnlyList<string> UpdatableFiles = [RewardsFile, AchievementsFile, EventsFile, ScheduleFile];
+    public static readonly IReadOnlyList<string> UpdatableFiles = [RewardsFile, AchievementsFile, EventsFile, ScheduleFile, MysteryBoxesFile];
 
     /// <summary>The single-language rewards.csv from version 0.1, which holds no user edits if it still matches.</summary>
     private const string UneditedLegacySeedHash = "03d148c13979026e08eab92fe5390812e5b139be301d4d002945415e713c05d8";
@@ -49,7 +50,7 @@ public sealed class MappingStore(string folder)
         {
             File.Move(formerEvents, events);
         }
-        foreach (var name in new[] { RewardsFile, AchievementsFile, EventsFile, ScheduleFile })
+        foreach (var name in new[] { RewardsFile, AchievementsFile, EventsFile, ScheduleFile, MysteryBoxesFile })
         {
             var path = Path.Combine(Folder, name);
             if (!File.Exists(path))
@@ -76,8 +77,9 @@ public sealed class MappingStore(string folder)
             var events = ReadEvents();
             var catalog = RewardCatalog.FromTables(rewards, ReadTable(AchievementsFile), issues, events);
             var schedule = EventSchedule.Parse(ReadSchedule(), ScheduleFile, issues);
+            var boxes = MysteryBoxTable.Parse(ReadMysteryBoxes(), MysteryBoxesFile, issues);
             _lastLoaded = Fingerprint();
-            return new MappingLoadResult(catalog, ToRewardTable(rewards), issues, ToEventTable(events), schedule);
+            return new MappingLoadResult(catalog, ToRewardTable(rewards), issues, ToEventTable(events), schedule, boxes);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -151,6 +153,29 @@ public sealed class MappingStore(string folder)
         Write(EventsFile, table);
     }
 
+    /// <summary>Writes a Mystery Box's minor prizes, keeping any other columns.</summary>
+    public void SaveEventMinor(string id, IEnumerable<string> minor)
+    {
+        var key = id.Trim();
+        if (key.Length == 0)
+        {
+            throw new InvalidDataException(UiText.Current["error.eventIdBlank"]);
+        }
+        var table = ReadEvents();
+        if (!table.Has(EventEntry.MinorColumn))
+        {
+            table.Headers.Add(EventEntry.MinorColumn);
+        }
+        var row = table.Rows.FirstOrDefault(row => row.Get("id").Equals(key, StringComparison.OrdinalIgnoreCase));
+        if (row is null)
+        {
+            row = new CsvRow(0, new() { ["id"] = key });
+            table.Rows.Add(row);
+        }
+        row.Values[EventEntry.MinorColumn] = EventEntry.JoinFeatured(minor);
+        Write(EventsFile, table);
+    }
+
     public void DeleteEvent(string id)
     {
         var table = ReadEvents();
@@ -206,7 +231,13 @@ public sealed class MappingStore(string folder)
         {
             Write(ScheduleFile, schedule);
         }
-        return changed + changedEvents + changedSchedule;
+        var boxes = ReadMysteryBoxes();
+        var changedBoxes = MergeBlanks(boxes, ReadSeed(MysteryBoxesFile));
+        if (changedBoxes > 0)
+        {
+            Write(MysteryBoxesFile, boxes);
+        }
+        return changed + changedEvents + changedSchedule + changedBoxes;
     });
 
     /// <summary>
@@ -316,6 +347,7 @@ public sealed class MappingStore(string folder)
         RewardsFile => ReadRewards(),
         EventsFile => ReadEvents(),
         ScheduleFile => ReadSchedule(),
+        MysteryBoxesFile => ReadMysteryBoxes(),
         _ => ReadTable(name),
     };
 
@@ -529,7 +561,7 @@ public sealed class MappingStore(string folder)
 
     private static EventTable ToEventTable(CsvTable events) =>
         new(events.Rows.Where(row => row.Get("id").Length > 0)
-            .Select(row => new EventEntry(row.Get("id"), EventEntry.ParseFeatured(row.Get(EventEntry.FeaturedColumn))))
+            .Select(row => new EventEntry(row.Get("id"), EventEntry.ParseFeatured(row.Get(EventEntry.FeaturedColumn)), EventEntry.ParseFeatured(row.Get(EventEntry.MinorColumn))))
             .ToList());
 
     private static int MergeBlanks(CsvTable table, CsvTable seed)
@@ -623,6 +655,9 @@ public sealed class MappingStore(string folder)
     private CsvTable ReadSchedule() =>
         File.Exists(Path.Combine(Folder, ScheduleFile)) ? ReadTable(ScheduleFile) : new CsvTable(["id"]);
 
+    private CsvTable ReadMysteryBoxes() =>
+        File.Exists(Path.Combine(Folder, MysteryBoxesFile)) ? ReadTable(MysteryBoxesFile) : new CsvTable(["id"]);
+
     private CsvTable ReadRewards()
     {
         var table = ReadTable(RewardsFile);
@@ -663,7 +698,7 @@ public sealed class MappingStore(string folder)
     private string Fingerprint()
     {
         byte[] Optional(string name) => File.Exists(Path.Combine(Folder, name)) ? ReadShared(Path.Combine(Folder, name)) : [];
-        return Convert.ToHexStringLower(SHA256.HashData([.. ReadShared(Path.Combine(Folder, RewardsFile)), .. ReadShared(Path.Combine(Folder, AchievementsFile)), .. Optional(EventsFile), .. Optional(ScheduleFile)]));
+        return Convert.ToHexStringLower(SHA256.HashData([.. ReadShared(Path.Combine(Folder, RewardsFile)), .. ReadShared(Path.Combine(Folder, AchievementsFile)), .. Optional(EventsFile), .. Optional(ScheduleFile), .. Optional(MysteryBoxesFile)]));
     }
 
     private CsvTable ReadTable(string name)

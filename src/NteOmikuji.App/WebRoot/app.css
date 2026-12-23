@@ -369,3 +369,41 @@ input[type=checkbox] { min-height: 0; vertical-align: -2px; accent-color: var(--
 .share-preview { display: block; max-width: 100%; max-height: 72vh; height: auto; width: auto; border-radius: 6px; box-shadow: 0 1px 6px rgb(0 0 0 / 0.16); }
 .brand { display: flex; align-items: center; gap: 8px; }
 .brand-mark { width: 24px; height: 24px; flex: none; }
+
+.mystery-pool { gap: 8px; }
+.mystery-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mystery-name { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.mystery-name h3 { font-size: 15px; font-weight: 650; }
+.mystery-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mystery-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mystery-count strong { font-size: 22px; font-weight: 650; color: var(--accent-ink); }
+.mystery-chip { font-size: 12px; border-radius: 999px; padding: 2px 10px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.mystery-chip.grand { background: var(--torinoko); color: var(--kogecha); font-weight: 600; box-shadow: inset 0 0 0 1px var(--yamabuki); }
+.mystery-draws { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.mystery-draw { position: relative; display: flex; flex-direction: column; gap: 2px; min-height: 64px; padding: 6px 8px 6px 28px; border-radius: 8px; background: var(--surface-2); border: 1px solid transparent; min-width: 0; }
+.mystery-draw.empty { background: transparent; border: 1px dashed var(--border); }
+.mystery-draw.grand { background: var(--torinoko); border-color: var(--yamabuki); color: var(--kenpo); }
+.draw-no { position: absolute; left: 8px; top: 6px; font-size: 12px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mystery-draw.grand .draw-no { color: var(--kogecha); }
+.draw-reward { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.draw-reward .rank::before { flex: none; }
+.draw-name { font-size: 13px; font-weight: 550; overflow-wrap: anywhere; }
+.draw-qty { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mystery-draw.grand .draw-qty { color: var(--kogecha); }
+.draw-tag { align-self: flex-start; font-size: 11px; font-weight: 600; color: var(--kogecha); background: var(--kiniro); border-radius: 4px; padding: 0 6px; }
+.draw-time { margin-top: auto; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mystery-draw.grand .draw-time { color: var(--susutake); }
+@media (max-width: 900px) { .mystery-draws { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mystery-luck { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.mystery-luck-item { display: inline-flex; align-items: center; gap: 6px; }
+.mystery-luck-label { font-size: 12px; color: var(--muted); }
+.mystery-chip.pity { background: var(--warn-bg); color: var(--warn-text); font-weight: 600; }
+.mystery-draw.minor { background: var(--surface-2); border-color: #aab0b9; }
+.draw-tag.minor { color: #3f454e; background: #dfe3e8; }
+.mystery-values summary { cursor: pointer; font-size: 12px; color: var(--accent-ink); }
+.mystery-values[open] { display: flex; flex-direction: column; gap: 6px; }
+.mystery-value-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+.mystery-value { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); }
+.mystery-value-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mystery-value input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+.mystery-values > button { align-self: flex-start; }

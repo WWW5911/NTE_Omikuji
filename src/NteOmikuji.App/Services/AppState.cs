@@ -133,6 +133,7 @@ public sealed class AppState : IDisposable
     public IReadOnlyDictionary<string, int> SeenRewards { get; private set; } = new Dictionary<string, int>();
     public EventTable Events { get; private set; } = EventTable.Empty;
     public IReadOnlyList<ScheduledEvent> Schedule { get; private set; } = [];
+    public MysteryBoxTable MysteryBoxes { get; private set; } = MysteryBoxTable.Empty;
     public IReadOnlyDictionary<string, EventUsage> SeenEvents { get; private set; } = new Dictionary<string, EventUsage>();
 
     /// <summary>Events in the history with no row in events.csv, so nothing marks what is limited on them.</summary>
@@ -430,6 +431,77 @@ public sealed class AppState : IDisposable
         var featured = Events.Entries.FirstOrDefault(entry => entry.Id.Equals(id, StringComparison.OrdinalIgnoreCase))?.Featured.FirstOrDefault();
         return featured is null ? null : RewardName(featured) ?? featured;
     }
+
+    /// <summary>A Mystery Box pool's grand prizes, or null when events.csv has no row for it.</summary>
+    public IReadOnlyCollection<string>? GrandPrizes(string poolId) =>
+        Events.Entries.FirstOrDefault(entry => entry.Id.Equals(poolId, StringComparison.OrdinalIgnoreCase))?.Featured;
+
+    /// <summary>What a Mystery Box is called: its name from the weight table, else its first grand prize, else its ID.</summary>
+    public string MysteryBoxName(string poolId) =>
+        MysteryBoxes.Find(poolId)?.Name(_settings.DisplayLanguage) ?? EventName(poolId) ?? poolId;
+
+    /// <summary>A Mystery Box pool's minor prizes, or null when events.csv names none.</summary>
+    public IReadOnlyCollection<string>? MinorPrizes(string poolId) =>
+        Events.Entries.FirstOrDefault(entry => entry.Id.Equals(poolId, StringComparison.OrdinalIgnoreCase))?.Minor is { Count: > 0 } minor ? minor : null;
+
+    /// <summary>Unless the player set otherwise, a grand prize is worth 1 and the minor prizes share 0.75 between them.</summary>
+    public const double DefaultGrandValue = 1;
+    public const double DefaultMinorTotal = 0.75;
+
+    public double DefaultMysteryValue(string poolId, string rewardId)
+    {
+        if (GrandPrizes(poolId)?.Contains(rewardId, StringComparer.OrdinalIgnoreCase) == true)
+        {
+            return DefaultGrandValue;
+        }
+        return MinorPrizes(poolId) is { } minor && minor.Contains(rewardId, StringComparer.OrdinalIgnoreCase) ? DefaultMinorTotal / minor.Count : 0;
+    }
+
+    public double MysteryValue(string poolId, string rewardId) =>
+        _settings.MysteryValues.GetValueOrDefault(poolId.ToLowerInvariant())?.GetValueOrDefault(rewardId.ToLowerInvariant()) is { } value
+            ? value
+            : DefaultMysteryValue(poolId, rewardId);
+
+    public bool IsMysteryValueSet(string poolId, string rewardId) =>
+        _settings.MysteryValues.GetValueOrDefault(poolId.ToLowerInvariant())?.ContainsKey(rewardId.ToLowerInvariant()) == true;
+
+    /// <summary>Saves what a prize is worth. Null, or the default itself, goes back to following the default.</summary>
+    public void SetMysteryValue(string poolId, string rewardId, double? value)
+    {
+        var pool = poolId.ToLowerInvariant();
+        var reward = rewardId.ToLowerInvariant();
+        if (value is not { } chosen || !double.IsFinite(chosen) || chosen < 0 || chosen == DefaultMysteryValue(poolId, rewardId))
+        {
+            if (_settings.MysteryValues.TryGetValue(pool, out var set) && set.Remove(reward) && set.Count == 0)
+            {
+                _settings.MysteryValues.Remove(pool);
+            }
+        }
+        else
+        {
+            if (!_settings.MysteryValues.TryGetValue(pool, out var set))
+            {
+                _settings.MysteryValues[pool] = set = [];
+            }
+            set[reward] = chosen;
+        }
+        SaveSettings();
+        NotifyChanged();
+    }
+
+    public void ResetMysteryValues(string poolId)
+    {
+        if (_settings.MysteryValues.Remove(poolId.ToLowerInvariant()))
+        {
+            SaveSettings();
+            NotifyChanged();
+        }
+    }
+
+    public void SaveEventMinor(string id, string? minor) => ChangeMappings(() => _mappings.SaveEventMinor(id, EventEntry.ParseFeatured(minor)));
+
+    /// <summary>A reward's rank as mapped now, since a row keeps the rank it was captured with.</summary>
+    public string? RewardRank(string id) => _catalog.Find(id)?.Rank is { Length: > 0 } rank ? rank : null;
 
     public void SaveEvent(string id, string? featured) => ChangeMappings(() => _mappings.SaveEvent(id, EventEntry.ParseFeatured(featured)));
 
@@ -785,6 +857,7 @@ public sealed class AppState : IDisposable
             Rewards = result.Rewards;
             Events = result.Events ?? EventTable.Empty;
             Schedule = result.Schedule ?? [];
+            MysteryBoxes = result.MysteryBoxes ?? MysteryBoxTable.Empty;
             if (_session is { } session)
             {
                 session.Catalog = catalog;
@@ -968,9 +1041,8 @@ public sealed class AppState : IDisposable
         SeenRewards = Histories.SelectMany(history => history.Rows).Where(row => row.RewardId.Length > 0)
             .GroupBy(row => row.RewardId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
-        // A Mystery Box pool is not an event with a featured reward to set.
-        SeenEvents = Histories.Where(history => history.Pool.Kind != HistoryKind.MysteryBox)
-            .SelectMany(history => history.Rows).Where(row => !string.IsNullOrEmpty(row.EventId))
+        // A Mystery Box pool is set up like an event, with its grand prize as the featured reward.
+        SeenEvents = Histories.SelectMany(history => history.Rows).Where(row => !string.IsNullOrEmpty(row.EventId))
             .GroupBy(row => row.EventId!, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => new EventUsage(group.Count(), group.Max(row => row.TimestampDecoded)), StringComparer.OrdinalIgnoreCase);
     }

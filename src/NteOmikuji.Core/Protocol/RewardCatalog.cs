@@ -54,7 +54,8 @@ public sealed class RewardCatalog
     public RewardFocus FocusOf(string rewardId, string? eventId)
     {
         var focus = FocusOf(rewardId);
-        if (eventId is null || !_featured.TryGetValue(eventId, out var featured) || featured.Count == 0)
+        // A Mystery Box's grand prize is shown on its own page, and is not a limited character or Arc.
+        if (eventId is null || MysteryBoxDecoder.IsPoolId(eventId) || !_featured.TryGetValue(eventId, out var featured) || featured.Count == 0)
         {
             return focus;
         }

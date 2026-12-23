@@ -29,6 +29,13 @@
             <PoolNavItem Kind="HistoryKind.ArcMiracleBox" Label="@Labels.Pool(HistoryKind.ArcMiracleBox)" Count="PullsOf(HistoryKind.ArcMiracleBox)" Events="EventsOf(HistoryKind.ArcMiracleBox)"
                          Active="IsActive(HistoryKind.ArcMiracleBox)" ActiveEvent="@_event" Expanded="_expanded.Contains(HistoryKind.ArcMiracleBox)"
                          OnOpen="eventId => OpenPool(HistoryKind.ArcMiracleBox, eventId)" OnToggle="() => Toggle(HistoryKind.ArcMiracleBox)" />
+            <button id="nav-pool-MysteryBox" class="@SideClass(_page == Page.MysteryBox)" aria-current="@Current(_page == Page.MysteryBox)" @onclick="() => Show(Page.MysteryBox)">
+                <span>@Labels.Pool(HistoryKind.MysteryBox)</span>
+                @if (MysteryBox is { } box)
+                {
+                    <small>@L["common.pulls", box.Rows.Count.ToString("N0")]</small>
+                }
+            </button>
             <hr class="side-divider" />
             <button id="nav-share" class="@SideClass(_page == Page.Share)" aria-current="@Current(_page == Page.Share)" @onclick="() => OpenShare(null)">@L["nav.share"]</button>
             <button id="nav-settings" class="@SideClass(_page == Page.Settings)" aria-current="@Current(_page == Page.Settings)" @onclick="() => OpenSettings(false)">
@@ -88,6 +95,9 @@
                     </div>
                 }
                 break;
+            case Page.MysteryBox:
+                <MysteryBoxView History="MysteryBox" OnOpenSettings="() => OpenSettings(true)" OnShare="@(() => OpenShare(null, "mystery"))" />
+                break;
             case Page.Capture:
                 <CaptureView Options="_capture" />
                 break;
@@ -109,6 +119,7 @@
     {
         Overview,
         Pool,
+        MysteryBox,
         Capture,
         Help,
         Records,
@@ -143,6 +154,8 @@
     private string TopClass(Page page, string extra = "") => $"top-link {extra} {(_page == page ? "active" : "")}".Trim();
 
     private static string SideClass(bool active) => active ? "side-link active" : "side-link";
+
+    private PoolHistory? MysteryBox => State.Histories.FirstOrDefault(history => history.Pool.Kind == HistoryKind.MysteryBox);
 
     private bool IsActive(HistoryKind kind) => _page == Page.Pool && _pool == kind;
 
@@ -181,10 +194,12 @@
 
     private void OpenLuckShare() => OpenShare(new ShareTarget(_pool, _event), "luck");
 
-    /// <summary>Only a share reached from a pool's page has a page to return to.</summary>
+    /// <summary>Only a share reached from a pool's page, or the Mystery Box page, has a page to return to.</summary>
     private EventCallback BackFromShare => _shareTarget is { } target
         ? EventCallback.Factory.Create(this, () => OpenPool(target.Kind, target.EventId))
-        : default;
+        : _shareTemplate == "mystery"
+            ? EventCallback.Factory.Create(this, () => Show(Page.MysteryBox))
+            : default;
 
     private void OpenPool(HistoryKind kind, string? eventId)
     {

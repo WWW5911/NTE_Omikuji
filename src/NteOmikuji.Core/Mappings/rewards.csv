@@ -13,7 +13,7 @@ fork_Crowbar,arc,A,,時間大盜,Time Bandit,时间大盗,時間泥棒,시간 �
 fork_DemonBlade,arc,S,s_arc,噬心詭刃,Ravenous Blade,噬心诡刃,喰心刃,심장을 좀먹는 칼,Hungrige Klinge,Hoja insaciable,Lame vorace,Ненасытный клинок
 fork_Door,arc,S,s_arc,錯誤的門,The Wrong Gate,错误的门,偽りの門,금기의 문,Das falsche Tor,La puerta equivocada,La mauvaise porte,Неверные врата
 fork_dustbin,arc,B,,危險遊戲,Dangerous Game,危险游戏,危険なゲーム,위험한 게임,Gefährliches Spiel,Juego peligroso,Jeu dangereux,Опасная игра
-fork_ellie,arc,S,s_arc,花匣劇場,,花匣剧场,,,,,,
+fork_ellie,arc,S,s_arc,花匣劇場,Blossom Theater,花匣剧场,花箱劇場,꽃피움 극장,Theater des Erblühens,Teatro de la floración,Théâtre de la fleuraison,Театр цветения
 fork_elyms,arc,S,s_arc,靜候彩鈴,Echoes on Hold,静候彩铃,あなたを待ってる,연결음이 흐르는 동안,Echos in der Warteschleife,Ecos en espera,Échos en attente,Эхо в режиме ожидания
 fork_exe,arc,S,s_arc,虛線彼方,Dotted Horizon,虚线彼方,虚線の彼方,점선 너머,Gepunkteter Horizont,Horizonte punteado,Horizon en pointillés,Пунктирный горизонт
 fork_GoldRecord,arc,S,s_arc,遠行者之聲,Voice of the Voyager,远行者之声,アストロ・コーラー,원행자의 목소리,Stimme des Reisenden,Voz del viajero,Voix du voyageur,Голос странника
@@ -64,7 +64,7 @@ fork_yuren,arc,A,,勿忘傘,Umbrella,勿忘伞,忘れな傘,물망산,Regenschir
 1033,character,A,,阿德勒,Adler,阿德勒,アドレー,아들러,Adler,Adler,Adler,Адлер
 1036,character,S,s_character,殘虹,Zankou,残虹,残虹,잔홍,Zankou,Zankou,Zankou,Занку
 1039,character,S,s_character,法帝婭,Fadia,法帝娅,ファルディーヤ,파디아,Fadia,Fadia,Fadia,Фадия
-1044,character,S,s_character,繪莉,Ellie,绘莉,,,,,,
+1044,character,S,s_character,繪莉,Ellie,绘莉,エリ,앨리,Ellie,Ellie,Ellie,Элли
 1046,character,S,s_character,「零」,Zero,「零」,「零」,「제로」,Zero,Zero,Zéro,Ноль
 1051,character,S,s_character,「零」,Zero,「零」,「零」,「제로」,Zero,Zero,Zéro,Ноль
 1052,character,S,s_character,潯,Hotori,浔,潯,호토리,Hotori,Hotori,Hotori,Хотори
@@ -78,7 +78,7 @@ fork_yuren,arc,A,,勿忘傘,Umbrella,勿忘伞,忘れな傘,물망산,Regenschir
 1074,character,S,s_character,Exe,Exe,Exe,Exe,Exe,Exe,Exe,Exe,Экзе
 1075,character,S,s_character,伊洛伊,Iroi,伊洛伊,イロヒ,일로이,Iroi,Iroi,Iroi,Ирой
 1076,character,S,s_character,真紅,Shinku,真红,真紅,신쿠,Shinku,Shinku,Shinku,Шинку
-1078,character,S,s_character,妮夏,Nitsa,妮夏,,,,,,
+1078,character,S,s_character,妮夏,Nitsa,妮夏,ニーシャ,니샤,Nitsa,Nitsa,Nitsa,Ница
 1090,character,S,s_character,曳爾沐,Elyms,曳尔沐,イェルム,엘림,Elyms,Elyms,Elyms,Элимс
 1091,character,S,s_character,安魂曲,Lacrimosa,安魂曲,レクイエム,라크리모사,Lacrimosa,Lacrimosa,Lacrimosa,Лакримоза
 BussinessCard_MangHe_bsj,cosmetic,S,,賽道掠影,Trackside Shadow,赛道掠影,音速の幻影,트랙 위의 실루엣,Schatten der Rennstrecke,Sombra de la pista,Ombre en bord de piste,Придорожная тень
@@ -144,14 +144,25 @@ fork_twinbirds,arc,S,s_arc,罪與罰,Crime and Punishment,罪与罚,罪と罰,�
 1057,character,S,s_character,明音凜,Akane Rin,明音凛,明音凛,아카네 린,Akane Rin,Akane Rin,Akane Rin,Аканэ Рин
 BussinessCard_MangHe_bsj2,cosmetic,S,,電掣油馳,Roar Recharged,电掣油驰,電光石火,듀얼 러시,Aufgeladenes Dröhnen,Rugido recargado,Rugissement rechargé,Заряженный рёв
 Fashion_character_1042_02,cosmetic,S,outfit,紅與黑,Rouge et Noir,红与黑,赤と黒,적과 흑,Rot und Schwarz,Rojo y negro,Le Rouge et le Noir,Красное и чёрное
-Fashion_character_1044_01,cosmetic,S,outfit,鳶尾協奏,,鸢尾协奏,,,,,,
+Fashion_character_1044_01,cosmetic,S,outfit,鳶尾協奏,Iris Concerto,鸢尾协奏,オルゴール,아이리스 협주곡,Iris-Konzert,Concierto de iris,Concerto d’iris,Концерт ирисов
 Fashion_character_1057_03,cosmetic,S,outfit,舞台之星,Shining Idol,舞台之星,ステージスター,슈퍼스타,Strahlendes Idol,Ídolo radiante,Idole rayonnante,Блистательный кумир
-Fashion_character_1078_02,cosmetic,S,outfit,山黛月波,,山黛月波,,,,,,
+Fashion_character_1078_02,cosmetic,S,outfit,山黛月波,Indigo Moon,山黛月波,パールリボンチャイナ,산자락의 달빛,Indigo-Mond,Luna índigo,Lune indigo,Луна индиго
 Fashion_Glide_1042,cosmetic,A,glider,預兆鳥,The Harbinger,预兆鸟,予兆の翼,징조의 새,Der Vorbote,El Heraldo,Le Héraut,Предвестник
-Fashion_Glide_1044,cosmetic,A,glider,糖霜雲跡,,糖霜云迹,,,,,,
+Fashion_Glide_1044,cosmetic,A,glider,糖霜雲跡,Sugarcloud Trail,糖霜云迹,シュガークラウド,설탕구름,Zuckerwolkenspur,Estela de nube de azúcar,Sillage de nuage sucré,След сахарного облачка
 Fashion_Glide_1057,cosmetic,A,glider,迷茫日,Day Adrift,迷茫日,迷妄の日,방황의 날,Tag auf Abwegen,Día a la deriva,Jour à la dérive,День по течению
-Fashion_Glide_1078,cosmetic,A,glider,發散思維,,发散思维,,,,,,
+Fashion_Glide_1078,cosmetic,A,glider,發散思維,Flights of Fancy,发散思维,発散的思考,생각의 전환,Luftschlösser,Vuelos de fantasía,Envolées fantaisistes,Полёт фантазии
 Fashion_vehicle_1072_V013,cosmetic,S,vehicle_skin,高速運轉的靈可-套裝,Turbo Linko Set,高速运转的灵可-套装,ぐるぐるリンコセット,빙글빙글 링코-세트,Turbo-Linko-Set,Set Turbo Linko,Kit Turbo Linko,Комплект «Турбо Линко»
 Frame_MangHe_bsj2,cosmetic,S,,極速零百,Redline Rush,极速零百,0→100km,제로백,Drehzahlrausch,Furia al límite,Ruée en zone rouge,Рывок до отсечки
 vehicle037,item,S,,Porsche 911 Turbo (930),Porsche 911 Turbo (930),Porsche 911 Turbo (930),Porsche 911 Turbo (930),Porsche 911 Turbo (930),Porsche 911 Turbo (930),Porsche 911 Turbo (930),Porsche 911 Turbo (930),Porsche 911 Turbo (930)
 vehicle038,item,S,,Porsche Taycan Turbo GT with Weissach Package,Porsche Taycan Turbo GT with Weissach Package,Porsche Taycan Turbo GT with Weissach Package,Porsche Taycan Turbo GT with Weissach Package,Porsche Taycan Turbo GT with Weissach Package,Porsche Taycan Turbo GT with Weissach Package,Porsche Taycan Turbo GT with Weissach Package,Porsche Taycan Turbo GT with Weissach Package,Porsche Taycan Turbo GT with Weissach Package
+Vehicle045,item,S,,坦途,Iron Ogre,坦途,タンタン号,,Eisenoger,Ogro de hierro,Ogre de fer,Железный огр
+Vehicle047,item,S,,試作型陸地霸者001,Prototype Land Overlord 001,试作型陆地霸者001,試作型ガオー001,,Prototyp „Land Overlord 001“,Prototipo de dominador terrestre 001,Prototype Dominateur terrestre 001,Прототип: Наземный владыка 001
+Vehicle045_Skin_3,cosmetic,S,vehicle_skin,小心塗鴉-塗裝,Caution: Graffiti! - Livery,小心涂鸦-涂装,ラクガキ注意,그래피티 주의-리버리,"Vorsicht, Graffiti! – Lackierung",¡Cuidado: grafiti!: Esquema de colores,Attention : graffitis ! - Peinture,Осторожно: граффити! — Окраска
+Frame_MangHe_005,cosmetic,S,,問道,Wayfinder,问道,道しるべ,길 찾기,Wegweiser,Buscador de caminos,Guide,Путеводитель
+BussinessCard_MangHe_005,cosmetic,S,,康莊大道,The Open Road,康庄大道,タンタン大通り,광활한 거리,Die Straße gehört uns,El camino abierto,La voie est libre,Открытая дорога
+Vehicle054,item,S,,OFFLINE,OFFLINE,OFFLINE,OFFLINE,OFFLINE,OFFLINE,OFFLINE,DÉCONNEXION,ОФЛАЙН
+Vehicle059,item,S,,奇蹟花車,Miracle Float,奇迹花车,ミラクルフロート,미라클 퍼레이드,Wunder-Festwagen,Carroza de los milagros,Char des merveilles,Чудо-платформа
+BigWorldFurniture_Tower_001,item,S,,星誕樹,Starborn Tree,星诞树,星誕樹,크리스타스 트리,Sternengeborener Baum,Árbol nacido de las estrellas,Arbre né des étoiles,"Дерево, рождённое звёздами"
+Frame_MangHe_006,cosmetic,S,,夢幻遊記,Dream Getaway,梦幻游记,夢幻紀行,환상 여행기,Traumreise,Escapada de ensueño,Escapade de rêve,Отпуск мечты
+BussinessCard_MangHe_006,cosmetic,S,,悠閒之旅,Leisurely Journey,悠闲之旅,悠々自適な旅,한가로운 여행,Gemütliche Reise,Viaje sin prisas,Voyage paisible,Неспешное путешествие
+weeklycloneboss_selectbox_04,item,S,,異象巡禮材料自選箱Ⅲ,Anomaly Pilgrimage Material Selection Box III,异象巡礼材料自选箱Ⅲ,異象巡礼素材選択箱Ⅲ,이상 순례 재료 선택상자Ⅲ,Anomalie-Pilgerreise-Materialien-Auswahlkiste III,Caja de selección de materiales de peregrinaje anómalo III,Boîte de sélection de matériaux de pèlerinage d’anomalies III,Ящик с материалами паломничества аномалии на выбор III

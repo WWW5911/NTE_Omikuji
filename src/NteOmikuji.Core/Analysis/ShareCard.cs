@@ -44,6 +44,32 @@ public sealed record SharePool(
     int EndedPulls = 0,
     string TargetLabel = "S");
 
+/// <param name="Draw">The draw the prize came on, or null when it has not come.</param>
+public sealed record ShareMysteryPrize(string Name, bool Grand, int? Draw);
+
+/// <summary>One Mystery Box on a share image.</summary>
+/// <param name="Grand">Luck on the grand prizes alone.</param>
+/// <param name="Combined">Luck with the minor prizes, when any is worth something.</param>
+/// <param name="LastDraw">The grand prize came only on the last draw.</param>
+/// <param name="Marks">Each draw made, in order: 2 for a grand prize, 1 for a minor one, 0 otherwise.</param>
+/// <param name="LuckNote">Why there is no luck tag, when there is none.</param>
+public sealed record ShareMysteryBox(
+    string Id,
+    string Name,
+    int Pulls,
+    int Size,
+    ShareLuck? Grand,
+    ShareLuck? Combined,
+    bool LastDraw,
+    IReadOnlyList<ShareMysteryPrize> Prizes,
+    IReadOnlyList<int> Marks,
+    string? FirstDate,
+    string? LastDate,
+    string? LuckNote);
+
+/// <summary>Luck across every Mystery Box drawn from.</summary>
+public sealed record ShareMysteryOverall(ShareLuck? Grand, ShareLuck? Combined, int Boxes, int Pulls);
+
 /// <summary>A pool to share, or one event within it.</summary>
 public sealed record ShareTarget(HistoryKind Kind, string? EventId = null);
 
@@ -60,7 +86,9 @@ public sealed record ShareCard(
     SharePool Selected,
     IReadOnlyList<string> TierLabels,
     string? MaskedUid,
-    string Footer);
+    string Footer,
+    IReadOnlyList<ShareMysteryBox>? MysteryBoxes = null,
+    ShareMysteryOverall? MysteryOverall = null);
 
 public static class ShareCardBuilder
 {
@@ -96,6 +124,37 @@ public static class ShareCardBuilder
             MaskUid(uid),
             $"NTE Omikuji {HistoryJsonWriter.AppVersion}・{today:yyyy-MM-dd}");
     }
+
+    /// <summary>A Mystery Box as the share image shows it: which draw brought each grand and minor prize, and how lucky that was.</summary>
+    /// <param name="name">What the box is called.</param>
+    /// <param name="rewardName">A reward's name, given its ID.</param>
+    public static ShareMysteryBox MysteryBox(MysteryBoxReport report, string name, Func<string, string> rewardName)
+    {
+        var pool = report.Pool;
+        var prizes = report.Grand.Select(id => new ShareMysteryPrize(rewardName(id), true, report.DrawOf(id)))
+            .Concat(report.Minor.Select(id => new ShareMysteryPrize(rewardName(id), false, report.DrawOf(id))))
+            .ToList();
+        var note = report.Main is not null ? null
+            : !pool.GrandPrizeSet ? UiText.Current["mystery.grandUnset"]
+            : report.Box is null ? UiText.Current["card.mysteryNoModel"]
+            : UiText.Current["common.undetermined"];
+        return new ShareMysteryBox(
+            pool.Id,
+            name,
+            pool.Pulls,
+            MysteryBoxAnalyzer.BoxSize,
+            ToShare(report.Main),
+            ToShare(report.Combined),
+            pool.GrandPrizeOnLastDraw,
+            prizes,
+            pool.Draws.Select(draw => draw.IsGrandPrize ? 2 : draw.IsMinorPrize ? 1 : 0).ToList(),
+            pool.FirstDate,
+            pool.LastDate,
+            note);
+    }
+
+    public static ShareMysteryOverall MysteryOverall(MysteryBoxOverall overall) =>
+        new(ToShare(overall.Main), ToShare(overall.Combined), overall.Boxes, overall.Pulls);
 
     /// <summary>A file name part for a target. Event IDs come from the game, so only plain characters are kept.</summary>
     public static string FileLabel(ShareTarget target) => string.Concat(

@@ -16,9 +16,12 @@ public sealed record RewardTable(IReadOnlyList<string> Locales, IReadOnlyList<Re
 }
 
 /// <summary>One row of events.csv. Limited status belongs to the event, since a reward featured on one can be off-event on another.</summary>
-public sealed record EventEntry(string Id, IReadOnlyList<string> Featured)
+/// <param name="Featured">The limited rewards, or for a Mystery Box its grand prizes.</param>
+/// <param name="Minor">A Mystery Box's minor prizes, which the game highlights beside the grand prize.</param>
+public sealed record EventEntry(string Id, IReadOnlyList<string> Featured, IReadOnlyList<string>? Minor = null)
 {
     public const string FeaturedColumn = "featured";
+    public const string MinorColumn = "minor";
     private const char Separator = ';';
 
     public static IReadOnlyList<string> ParseFeatured(string? text) =>

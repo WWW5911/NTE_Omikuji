@@ -5,10 +5,12 @@ window.nteShare = (() => {
         sakura: {
             bg: "#f9f3f1", surface: "#fefbfa", surface2: "#f7eeec", border: "#eee2df", text: "#4d4240", muted: "#756663",
             accent: "#96606d", soft: "#f7e7e7", bar: "#b4838d", track: "#f1e4e2", petal: "#c7a0a8",
+            silver: "#e8ebef", silverLine: "#98a0ab", silverInk: "#3a4049", warn: "#f6efdf", warnInk: "#6f5b2c",
         },
         sumi: {
             bg: "#2c2728", surface: "#362f30", surface2: "#3f3839", border: "#4d4445", text: "#f2e9e6", muted: "#bcaeab",
             accent: "#dcb0b7", soft: "#4d3b3f", bar: "#c79aa3", track: "#4a4142", petal: "#dcb0b7",
+            silver: "#4a4d52", silverLine: "#9aa1ab", silverInk: "#eef0f3", warn: "#4d4430", warnInk: "#f1e2b8",
         },
     };
     // Japanese traditional colors, matching the app's luck tags, worst tier first.
@@ -498,6 +500,119 @@ window.nteShare = (() => {
         }
     }
 
+    const MYSTERY_TOP = 182, MYSTERY_OVERALL = 132, MYSTERY_GAP = 18, MYSTERY_ROW = 58;
+
+    const mysteryRows = box => Math.ceil(box.prizes.length / 2);
+    const mysteryCardHeight = box => 168 + mysteryRows(box) * MYSTERY_ROW + 14;
+
+    function mysteryHeight(card) {
+        const boxes = card.mysteryBoxes ?? [];
+        const cards = boxes.reduce((sum, box) => sum + mysteryCardHeight(box) + MYSTERY_GAP, 0);
+        // Only as tall as its boxes, so one box is not lost in empty space.
+        return Math.max(420, MYSTERY_TOP + (card.mysteryOverall ? MYSTERY_OVERALL + MYSTERY_GAP : 0) + cards + 62);
+    }
+
+    /** Luck tags at the top right of a box, grand prize first, or a note when there is no luck to show. Returns their total width. */
+    function mysteryTags(grand, combined, reason, right, y, size) {
+        let x = right;
+        if (combined) x -= tag(t("mysteryCombinedTag", combined.label), combined.tier, x, y, size, { right: true }) + 10;
+        if (grand) x -= tag(t("mysteryGrandTag", grand.label), grand.tier, x, y, size, { right: true }) + 10;
+        else if (reason) {
+            note(reason, x, y, size, { right: true });
+            x -= width(reason, size, 500) + size * 1.44 + 10;
+        }
+        return right - x;
+    }
+
+    const luckPart = (label, luck) => luck ? t("mysteryLuckPart", label, luck.topText, signed(luck.sigma)) : null;
+
+    /** One box: its luck, a strip of its fifteen draws with the prizes marked, and which draw brought each prize. */
+    function mysteryCard(item, x, y, w) {
+        const pad = 28, inner = w - pad * 2, h = mysteryCardHeight(item);
+        box(x, y, w, h, 18, theme.surface, theme.border);
+        const tagsW = mysteryTags(item.grand, item.combined, item.luckNote, x + w - pad, y + 20, 22);
+        // The last-draw mark sits beside the name, where it is seen before the figures.
+        const pity = item.lastDraw ? t("mysteryPity") : null;
+        const pityW = pity ? width(pity, 18, 700) + 22 : 0;
+        const nameMax = inner - tagsW - 12 - (pity ? pityW + 12 : 0);
+        text(item.name, x + pad, y + 52, 34, theme.text, { weight: 700, max: nameMax });
+        if (pity) {
+            const after = x + pad + Math.min(width(item.name, 34, 700), nameMax) + 12;
+            box(after, y + 26, pityW, 32, 16, theme.warn);
+            text(pity, after + pityW / 2, y + 48, 18, theme.warnInk, { weight: 700, align: "center" });
+        }
+        const facts = [t("mysteryProgress", item.pulls, item.size),
+            luckPart(t("mysteryGrand"), item.grand), luckPart(t("mysteryWithMinor"), item.combined)];
+        text(joined(facts), x + pad, y + 92, 22, theme.muted, { max: inner });
+
+        const gap = 6, cell = (inner - gap * (item.size - 1)) / item.size, stripY = y + 110, stripH = 40;
+        for (let i = 0; i < item.size; i++) {
+            const cx = x + pad + i * (cell + gap);
+            const mark = item.marks[i];
+            const drawn = mark !== undefined;
+            const fill = mark === 2 ? LIMIT_TINT : mark === 1 ? theme.silver : drawn ? theme.surface2 : null;
+            const line = mark === 2 ? GOLD : mark === 1 ? theme.silverLine : drawn ? null : theme.border;
+            box(cx, stripY, cell, stripH, 8, fill, line);
+            const ink = mark === 2 ? LIMIT_INK : mark === 1 ? theme.silverInk : drawn ? theme.text : theme.muted;
+            text(`${i + 1}`, cx + cell / 2, stripY + 27, 18, ink, { weight: mark ? 700 : 500, align: "center" });
+        }
+
+        const top = y + 168, chipGap = 10, chipW = (inner - chipGap) / 2, chipH = MYSTERY_ROW - 10;
+        item.prizes.forEach((prize, index) => {
+            const cx = x + pad + (index % 2) * (chipW + chipGap);
+            const cy = top + Math.floor(index / 2) * MYSTERY_ROW;
+            const got = prize.draw !== null && prize.draw !== undefined;
+            const fill = !got ? theme.surface2 : prize.grand ? LIMIT_TINT : theme.silver;
+            const line = !got ? null : prize.grand ? GOLD : theme.silverLine;
+            const ink = !got ? theme.muted : prize.grand ? LIMIT_INK : theme.silverInk;
+            box(cx, cy, chipW, chipH, 10, fill, line);
+            const label = prize.grand ? t("mysteryGrand") : t("mysteryMinor");
+            const labelW = width(label, 17, 700) + 16;
+            box(cx + 12, cy + chipH / 2 - 13, labelW, 26, 13, prize.grand ? GOLD : theme.silverLine);
+            text(label, cx + 12 + labelW / 2, cy + chipH / 2 + 6, 17, prize.grand ? LIMIT_INK : "#ffffff", { weight: 700, align: "center" });
+            const value = got ? t("mysteryDraw", prize.draw) : t("mysteryMissing");
+            const valueW = width(value, 24, 700);
+            text(prize.name, cx + 12 + labelW + 10, cy + chipH / 2 + 8, 24, ink, { max: chipW - labelW - valueW - 48 });
+            text(value, cx + chipW - 14, cy + chipH / 2 + 8, 24, ink, { weight: got ? 700 : 500, align: "right" });
+        });
+        return h;
+    }
+
+    function drawMystery(card, w, h) {
+        const margin = 64;
+        background(w, h);
+        const boxes = card.mysteryBoxes ?? [];
+        const single = boxes.length === 1 && !card.mysteryOverall;
+        text(t("mysteryTitle"), margin, 104, 56, theme.text, { weight: 700, max: w - margin * 2 });
+        const first = boxes.map(box => box.firstDate).filter(Boolean).sort()[0];
+        const last = boxes.map(box => box.lastDate).filter(Boolean).sort().at(-1);
+        const facts = single
+            ? [period(first, last)]
+            : [period(first, last), t("mysteryBoxes", boxes.length), t("pulls", number(boxes.reduce((sum, box) => sum + box.pulls, 0)))];
+        if (card.maskedUid) facts.push(`UID ${card.maskedUid}`);
+        text(joined(facts), margin, 150, 25, theme.muted, { max: w - margin * 2 });
+
+        if (boxes.length === 0) {
+            text(t("noRecords"), w / 2, h / 2, 44, theme.muted, { align: "center" });
+            footer(card, w, h, margin, "");
+            return;
+        }
+
+        let cursor = MYSTERY_TOP;
+        const overall = card.mysteryOverall;
+        if (overall) {
+            box(margin, cursor, w - margin * 2, MYSTERY_OVERALL, 18, theme.soft, null);
+            const tagsW = mysteryTags(overall.grand, overall.combined, null, w - margin - 28, cursor + 24, 28);
+            text(t("mysteryOverall"), margin + 28, cursor + 58, 34, theme.text, { weight: 700, max: w - margin * 2 - tagsW - 68 });
+            const parts = [t("mysteryBoxes", overall.boxes), t("pulls", number(overall.pulls)),
+                luckPart(t("mysteryGrand"), overall.grand), luckPart(t("mysteryWithMinor"), overall.combined)];
+            text(joined(parts), margin + 28, cursor + 102, 23, theme.muted, { max: w - margin * 2 - 56 });
+            cursor += MYSTERY_OVERALL + MYSTERY_GAP;
+        }
+        boxes.forEach(item => { cursor += mysteryCard(item, margin, cursor, w - margin * 2) + MYSTERY_GAP; });
+        footer(card, w, h, margin, "");
+    }
+
     /** A pool with few rewards gets a shorter image rather than a page of empty space. */
     function poolHeight(pool) {
         const meters = (pool.pity ? 58 : 0) + (pool.limitedPity ? 58 : 0) + (pool.context ? 44 : 0);
@@ -511,13 +626,15 @@ window.nteShare = (() => {
      */
     function draw(canvas, card, template, themeName, wholeAccount, wording) {
         words = wording ?? {};
-        const [w, h] = template === "pool" ? [POOL_WIDTH, poolHeight(card.selected)] : SIZES[template];
+        const [w, h] = template === "pool" ? [POOL_WIDTH, poolHeight(card.selected)]
+            : template === "mystery" ? [POOL_WIDTH, mysteryHeight(card)] : SIZES[template];
         canvas.width = w;
         canvas.height = h;
         ctx = canvas.getContext("2d");
         theme = THEMES[themeName] ?? THEMES.sakura;
         if (template === "luck") drawLuck(card, wholeAccount ? null : card.selected, w, h);
         else if (template === "pool") drawPool(card, card.selected, w, h);
+        else if (template === "mystery") drawMystery(card, w, h);
         else drawOverview(card, w, h);
     }
 

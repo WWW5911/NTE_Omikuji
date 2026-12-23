@@ -291,7 +291,7 @@ public sealed class MappingUpdateTests : IDisposable
             : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(name) }).DownloadAsync();
 
         Assert.Equal([MappingStore.EventsFile], download.Missing);
-        Assert.Equal(3, download.Files.Count);
+        Assert.Equal(MappingStore.UpdatableFiles.Count - 1, download.Files.Count);
         Assert.Equal(MappingStore.RewardsFile, Encoding.UTF8.GetString(download.Files[MappingStore.RewardsFile]));
     }
 

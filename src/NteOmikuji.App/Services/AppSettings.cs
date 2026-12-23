@@ -18,6 +18,9 @@ public sealed class AppSettings
 
     public bool AutoUpdateMappings { get; set; } = true;
 
+    /// <summary>What the player counts each Mystery Box prize as worth, by lower-case pool ID and then lower-case reward ID.</summary>
+    public Dictionary<string, Dictionary<string, double>> MysteryValues { get; set; } = [];
+
     /// <summary>An HTTPS folder holding the mapping files, for when someone else takes over maintaining them.</summary>
     public string? MappingSource { get; set; }
 

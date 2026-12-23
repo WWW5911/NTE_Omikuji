@@ -11,6 +11,7 @@
     <EmbeddedResource Include="Mappings\achievements.csv" LogicalName="mappings.achievements.csv" />
     <EmbeddedResource Include="Mappings\events.csv" LogicalName="mappings.events.csv" />
     <EmbeddedResource Include="Mappings\schedule.csv" LogicalName="mappings.schedule.csv" />
+    <EmbeddedResource Include="Mappings\mystery_boxes.csv" LogicalName="mappings.mystery_boxes.csv" />
     <!-- Interface text. A file of the same name in the locales folder beside the exe overrides it. -->
     <EmbeddedResource Include="Localization\*.json" LogicalName="locales.%(Filename)%(Extension)" />
   </ItemGroup>

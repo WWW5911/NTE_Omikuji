@@ -73,6 +73,9 @@ public static class MysteryBoxDecoder
     private static readonly byte[] PoolPrefix = "MangHe"u8.ToArray();
     private static readonly byte[] DoubledPoolPrefix = PoolPrefix.Select(value => (byte)(value * 2)).ToArray();
 
+    /// <summary>Whether an ID names a Mystery Box pool. The server has sent the prefix as both MangHe and Manghe.</summary>
+    public static bool IsPoolId(string? id) => id is not null && id.StartsWith("MangHe", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>History requests share this value, whatever their layout, so a future layout can still be noticed.</summary>
     public static bool HasRequestConstant(ReadOnlySpan<byte> content) =>
         content.Length >= RequestLength && BinaryPrimitives.ReadUInt32LittleEndian(content[RequestConstantAt..]) == RequestConstant;
