@@ -13,6 +13,7 @@ fork_Crowbar,arc,A,,時間大盜,Time Bandit,时间大盗,時間泥棒,시간 �
 fork_DemonBlade,arc,S,s_arc,噬心詭刃,Ravenous Blade,噬心诡刃,喰心刃,심장을 좀먹는 칼,Hungrige Klinge,Hoja insaciable,Lame vorace,Ненасытный клинок
 fork_Door,arc,S,s_arc,錯誤的門,The Wrong Gate,错误的门,偽りの門,금기의 문,Das falsche Tor,La puerta equivocada,La mauvaise porte,Неверные врата
 fork_dustbin,arc,B,,危險遊戲,Dangerous Game,危险游戏,危険なゲーム,위험한 게임,Gefährliches Spiel,Juego peligroso,Jeu dangereux,Опасная игра
+fork_ellie,arc,S,s_arc,花匣劇場,,花匣剧场,,,,,,
 fork_elyms,arc,S,s_arc,靜候彩鈴,Echoes on Hold,静候彩铃,あなたを待ってる,연결음이 흐르는 동안,Echos in der Warteschleife,Ecos en espera,Échos en attente,Эхо в режиме ожидания
 fork_exe,arc,S,s_arc,虛線彼方,Dotted Horizon,虚线彼方,虚線の彼方,점선 너머,Gepunkteter Horizont,Horizonte punteado,Horizon en pointillés,Пунктирный горизонт
 fork_GoldRecord,arc,S,s_arc,遠行者之聲,Voice of the Voyager,远行者之声,アストロ・コーラー,원행자의 목소리,Stimme des Reisenden,Voz del viajero,Voix du voyageur,Голос странника
@@ -30,6 +31,7 @@ fork_moon,arc,S,s_arc,「銀河暫留」,Stellar Veil,「银河暂留」,「銀�
 fork_MotorCandy,arc,S,s_arc,極速之綿,Fluff of Fleetness,极速之绵,神速の綿,광속의 솜뭉치,Flausch der Flottheit,Pelusa ágil,Duvet de rapidité,Пух проворности
 fork_Nakupeda,arc,S,s_arc,千金難買你開心,Your Happiness is Priceless,千金难买你开心,コインより笑顔,백만불짜리 미소,Dein Glück ist unbezahlbar,Tu felicidad no tiene precio,Le bonheur n’a pas de prix,Твоё счастье бесценно
 fork_NestBird,arc,S,s_arc,面具下的淚,Tears Beneath the Mask,面具下的泪,仮面の下の涙,가면 뒤의 눈물,Tränen unter der Maske,Lágrimas bajo la máscara,Les larmes sous le masque,Слезы за маской
+fork_nitsa,arc,S,s_arc,e8=Q#,e8=Q#,e8=Q#,e8=Q#,e8=Q#,e8=Q#,e8=Q#,e8=Q#,e8=Q#
 fork_nonos,arc,B,,成功的第一步,First Step to Success,成功的第一步,成功への第一歩,성공을 향한 첫 걸음,Erste Schritte zum Erfolg,Primer paso al éxito,La première étape du succès,Первый шаг к успеху
 fork_oulaquantao,arc,A,,歐拉歐拉！,Oraora!,欧拉欧拉！,オラオラ！,오라오라!,Oraora!,¡Oraora!,Oraora !,Ора-ора!
 fork_PaperPlane,arc,A,,開始淨空,Clear Skies,开始净空,空域確保開始,정화 개시,Klarer Himmel,Cielos despejados,Ciel dégagé,Чистое небо
@@ -62,6 +64,7 @@ fork_yuren,arc,A,,勿忘傘,Umbrella,勿忘伞,忘れな傘,물망산,Regenschir
 1033,character,A,,阿德勒,Adler,阿德勒,アドレー,아들러,Adler,Adler,Adler,Адлер
 1036,character,S,s_character,殘虹,Zankou,残虹,残虹,잔홍,Zankou,Zankou,Zankou,Занку
 1039,character,S,s_character,法帝婭,Fadia,法帝娅,ファルディーヤ,파디아,Fadia,Fadia,Fadia,Фадия
+1044,character,S,s_character,繪莉,Ellie,绘莉,,,,,,
 1046,character,S,s_character,「零」,Zero,「零」,「零」,「제로」,Zero,Zero,Zéro,Ноль
 1051,character,S,s_character,「零」,Zero,「零」,「零」,「제로」,Zero,Zero,Zéro,Ноль
 1052,character,S,s_character,潯,Hotori,浔,潯,호토리,Hotori,Hotori,Hotori,Хотори
@@ -75,6 +78,7 @@ fork_yuren,arc,A,,勿忘傘,Umbrella,勿忘伞,忘れな傘,물망산,Regenschir
 1074,character,S,s_character,Exe,Exe,Exe,Exe,Exe,Exe,Exe,Exe,Экзе
 1075,character,S,s_character,伊洛伊,Iroi,伊洛伊,イロヒ,일로이,Iroi,Iroi,Iroi,Ирой
 1076,character,S,s_character,真紅,Shinku,真红,真紅,신쿠,Shinku,Shinku,Shinku,Шинку
+1078,character,S,s_character,妮夏,Nitsa,妮夏,,,,,,
 1090,character,S,s_character,曳爾沐,Elyms,曳尔沐,イェルム,엘림,Elyms,Elyms,Elyms,Элимс
 1091,character,S,s_character,安魂曲,Lacrimosa,安魂曲,レクイエム,라크리모사,Lacrimosa,Lacrimosa,Lacrimosa,Лакримоза
 BussinessCard_MangHe_bsj,cosmetic,S,,賽道掠影,Trackside Shadow,赛道掠影,音速の幻影,트랙 위의 실루엣,Schatten der Rennstrecke,Sombra de la pista,Ombre en bord de piste,Придорожная тень

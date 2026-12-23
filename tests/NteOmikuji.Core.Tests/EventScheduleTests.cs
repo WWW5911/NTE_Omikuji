@@ -19,16 +19,19 @@ public class EventScheduleTests
         EventSchedule.Parse(CsvTable.Parse(Header + rows), "schedule.csv", issues ?? []).ToList();
 
     [Fact]
-    public void BundledScheduleHasBothPhasesOfVersionOneFive()
+    public void BundledScheduleHasBothPhasesOfVersionsOneFiveAndOneSix()
     {
         var schedule = Bundled();
 
-        Assert.Equal(8, schedule.Count);
-        Assert.All(schedule, entry => Assert.Equal("1.5", entry.Version));
-        Assert.Equal(4, schedule.Count(entry => entry.IsArc));
-        Assert.Equal(4, schedule.Count(entry => entry.IsRerun));
+        Assert.Equal(16, schedule.Count);
+        Assert.Equal(8, schedule.Count(entry => entry.Version == "1.5"));
+        Assert.Equal(8, schedule.Count(entry => entry.Version == "1.6"));
+        Assert.Equal(8, schedule.Count(entry => entry.IsArc));
+        Assert.Equal(8, schedule.Count(entry => entry.IsRerun));
         Assert.Equal("Android Dreams", schedule.Single(entry => entry.Id == "1.5-1-board-elyms").Name("en"));
         Assert.Equal("曳爾沐", schedule.Single(entry => entry.Id == "1.5-1-board-elyms").FeaturedName("zh-hant"));
+        Assert.Equal("流形理論", schedule.Single(entry => entry.Id == "1.6-1-board-nitsa").Name("zh-hant"));
+        Assert.Equal("Nitsa", schedule.Single(entry => entry.Id == "1.6-1-board-nitsa").FeaturedName("en"));
     }
 
     [Fact]
@@ -36,10 +39,14 @@ public class EventScheduleTests
     {
         var schedule = Bundled();
 
-        Assert.All(schedule.Where(entry => entry.Phase == 1), entry =>
+        Assert.All(schedule.Where(entry => entry is { Version: "1.5", Phase: 1 }), entry =>
             Assert.Equal((new DateOnly(2026, 11, 11), new DateOnly(2026, 12, 2), false), (entry.Starts, entry.Ends, entry.IsEstimate)));
-        Assert.All(schedule.Where(entry => entry.Phase == 2), entry =>
+        Assert.All(schedule.Where(entry => entry is { Version: "1.5", Phase: 2 }), entry =>
             Assert.Equal((new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 23), true), (entry.Starts, entry.Ends, entry.IsEstimate)));
+        Assert.All(schedule.Where(entry => entry is { Version: "1.6", Phase: 1 }), entry =>
+            Assert.Equal((new DateOnly(2026, 12, 23), new DateOnly(2027, 1, 13), false), (entry.Starts, entry.Ends, entry.IsEstimate)));
+        Assert.All(schedule.Where(entry => entry is { Version: "1.6", Phase: 2 }), entry =>
+            Assert.Equal((new DateOnly(2027, 1, 13), new DateOnly(2027, 2, 3), true), (entry.Starts, entry.Ends, entry.IsEstimate)));
     }
 
     [Fact]
@@ -82,8 +89,9 @@ public class EventScheduleTests
     {
         var visible = EventSchedule.Visible(Bundled(), new DateOnly(2026, 12, 5));
 
-        Assert.Equal(["1.5-2-board-exe", "1.5-2-board-chaos", "1.5-2-arc-exe", "1.5-2-arc-chaos"], visible.Select(entry => entry.Id));
-        Assert.Empty(EventSchedule.Visible(Bundled(), new DateOnly(2027, 1, 1)));
+        Assert.Equal(["1.5-2-board-exe", "1.5-2-board-chaos", "1.5-2-arc-exe", "1.5-2-arc-chaos"], visible.Select(entry => entry.Id).Take(4));
+        Assert.All(visible.Skip(4), entry => Assert.Equal(SchedulePhase.Upcoming, entry.PhaseOn(new DateOnly(2026, 12, 5))));
+        Assert.Empty(EventSchedule.Visible(Bundled(), new DateOnly(2027, 3, 1)));
     }
 
     [Fact]
@@ -121,7 +129,7 @@ public class EventScheduleTests
         Assert.Empty(missing.Schedule!);
 
         store.EnsureSeeded();
-        Assert.Equal(8, store.Load().Schedule!.Count);
+        Assert.Equal(16, store.Load().Schedule!.Count);
     }
 
     [Fact]
@@ -137,7 +145,7 @@ public class EventScheduleTests
 
         var schedule = store.Load().Schedule!;
         var edited = schedule.Single(entry => entry.Id == "1.5-2-board-exe");
-        Assert.Equal(8, schedule.Count);
+        Assert.Equal(16, schedule.Count);
         Assert.Equal(("我改的名字", "Lottery_Exe", new DateOnly(2026, 12, 24)), (edited.Name("zh-hant"), edited.EventId, edited.Ends));
     }
 
