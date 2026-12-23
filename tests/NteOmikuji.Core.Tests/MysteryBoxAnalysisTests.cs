@@ -244,4 +244,82 @@ public class MysteryBoxAnalysisTests
 
         Assert.Equal(["MangHe_new", "MangHe_006", "MangHe_shinku", "MangHe_bsj", ""], order);
     }
+
+    private static MysteryBoxTable BundledTable()
+    {
+        using var seed = RewardCatalog.OpenSeed(MappingStore.MysteryBoxesFile);
+        using var reader = new StreamReader(seed);
+        return MysteryBoxTable.Parse(CsvTable.Parse(reader.ReadToEnd()), MappingStore.MysteryBoxesFile, []);
+    }
+
+    [Fact]
+    public void AHandEnteredBoxNeedsOnlyItsPrizes()
+    {
+        // The grand prize on draw 13, nothing else filled in: the score matches the captured box with the same draws.
+        var entry = new ManualMysteryBox("MangHe_bsj", null, new Dictionary<int, string> { [13] = "Vehicle026" });
+
+        var report = Assert.Single(MysteryBoxReports.Build([], BundledTable(), Prizes2, _ => null, (_, reward) => reward == "Vehicle026" ? 1 : 0, [entry]));
+
+        Assert.True(report.Manual);
+        Assert.Equal(13, report.Pool.Pulls);
+        Assert.Equal(13, report.Pool.GrandPrizeAt);
+        Assert.Equal(1.19, Math.Round(report.Main!.Sigma, 2));
+    }
+
+    private static IReadOnlyCollection<string>? Prizes2(string pool) =>
+        pool.Equals("MangHe_bsj", StringComparison.OrdinalIgnoreCase) ? ["Vehicle026"] : null;
+
+    [Fact]
+    public void ACapturedBoxReplacesTheHandEnteredOne()
+    {
+        var entry = new ManualMysteryBox("MangHe_bsj", 15, new Dictionary<int, string> { [6] = "Vehicle026" });
+        var rows = new[] { Row("MangHe_bsj", "Gold", "2026-10-04 17:05:00") };
+
+        var report = Assert.Single(MysteryBoxReports.Build(rows, BundledTable(), Prizes2, _ => null, (_, _) => 1, [entry]));
+
+        Assert.False(report.Manual);
+        Assert.Equal(1, report.Pool.Pulls);
+    }
+
+    [Theory]
+    [InlineData(null, 3, "Vehicle026")]   // A grand prize cannot come in the first five draws.
+    [InlineData(10, 12, "Vehicle026")]    // A prize past the draws made.
+    [InlineData(16, 1, "Gold")]           // More draws than the box holds.
+    public void ImpossibleEntriesAreRefused(int? pulls, int draw, string reward)
+    {
+        var entry = new ManualMysteryBox("MangHe_bsj", pulls, new Dictionary<int, string> { [draw] = reward });
+
+        Assert.NotNull(MysteryBoxManual.Problem(entry, BundledTable().Find("MangHe_bsj"), id => id));
+    }
+
+    [Fact]
+    public void APrizeCannotBeDrawnMoreOftenThanTheBoxHoldsIt()
+    {
+        var entry = new ManualMysteryBox("MangHe_bsj", null, new Dictionary<int, string> { [7] = "Vehicle026", [9] = "Vehicle026" });
+
+        Assert.NotNull(MysteryBoxManual.Problem(entry, BundledTable().Find("MangHe_bsj"), id => id));
+        Assert.Null(MysteryBoxManual.Problem(entry with { Draws = new Dictionary<int, string> { [7] = "Vehicle026", [9] = "Gold" } }, BundledTable().Find("MangHe_bsj"), id => id));
+    }
+
+    [Fact]
+    public void HandEnteredBoxesSurviveASaveAndLoad()
+    {
+        using var folder = new TempFolder();
+        var path = MysteryBoxManual.PathFor(folder.Path, "123");
+        var boxes = new[]
+        {
+            new ManualMysteryBox("MangHe_bsj", 13, new Dictionary<int, string> { [13] = "Vehicle026", [2] = "Gold" }),
+            new ManualMysteryBox("MangHe_006", null, new Dictionary<int, string> { [15] = "Vehicle054" }),
+        };
+
+        MysteryBoxManual.Save(path, boxes);
+        var loaded = MysteryBoxManual.Load(path);
+
+        Assert.StartsWith(Path.Combine(folder.Path, MysteryBoxManual.FolderName), path);
+        Assert.Equal(2, loaded.Count);
+        Assert.Equal(13, loaded[0].Pulls);
+        Assert.Equal("Gold", loaded[0].Draws[2]);
+        Assert.Null(loaded[1].Pulls);
+        Assert.Equal(15, loaded[1].EffectivePulls);
+    }
 }

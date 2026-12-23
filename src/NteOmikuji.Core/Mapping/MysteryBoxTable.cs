@@ -49,6 +49,9 @@ public sealed class MysteryBoxTable
 
     public static MysteryBoxTable Empty { get; } = new(new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase));
 
+    /// <summary>Every box in the table, newest first.</summary>
+    public IReadOnlyList<string> Pools => _boxes.Keys.OrderByDescending(pool => _order.GetValueOrDefault(pool)).ToList();
+
     /// <summary>Where a pool first appears in the table, which lists boxes in the order they came out. Null for a pool the table lacks.</summary>
     public int? OrderOf(string pool) => _order.TryGetValue(pool, out var at) ? at : null;
 

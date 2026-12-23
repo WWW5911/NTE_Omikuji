@@ -541,7 +541,7 @@ window.nteShare = (() => {
             box(after, y + 26, pityW, 32, 16, theme.warn);
             text(pity, after + pityW / 2, y + 48, 18, theme.warnInk, { weight: 700, align: "center" });
         }
-        const facts = [t("mysteryProgress", item.pulls, item.size),
+        const facts = [t("mysteryProgress", item.pulls, item.size), item.manual ? t("mysteryManual") : null,
             luckPart(t("mysteryGrand"), item.grand), luckPart(t("mysteryWithMinor"), item.combined)];
         text(joined(facts), x + pad, y + 92, 22, theme.muted, { max: inner });
 

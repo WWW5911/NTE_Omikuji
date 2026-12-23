@@ -8,13 +8,81 @@
             <h2 class="page-title" id="pool-title">@Labels.Pool(HistoryKind.MysteryBox)</h2>
             <p class="hint">@L["mystery.rule", MysteryBoxAnalyzer.BoxSize]</p>
         </div>
-        @if (OnShare.HasDelegate && _views.Count > 0)
-        {
-            <div class="actions">
+        <div class="actions">
+            <button id="manual-mystery" class="@(_manualOpen ? "active" : "")" aria-expanded="@(_manualOpen ? "true" : "false")" @onclick="ToggleManual">@L["mystery.manual"]</button>
+            @if (OnShare.HasDelegate && _views.Count > 0)
+            {
                 <button id="share-mystery" @onclick="() => OnShare.InvokeAsync()">@L["mystery.share"]</button>
-            </div>
-        }
+            }
+        </div>
     </div>
+
+    @if (_manualOpen)
+    {
+        var choices = State.ManualMysteryChoices;
+        <section class="chart mystery-manual" id="mystery-manual">
+            <h3>@L["mystery.manualTitle"]</h3>
+            <p class="hint">@L["mystery.manualHint"]</p>
+            @if (choices.Count == 0)
+            {
+                <p class="hint">@L["mystery.manualNone"]</p>
+            }
+            else
+            {
+                <div class="mystery-manual-row">
+                    <label class="form-row">
+                        @L["mystery.manualBox"]
+                        <select id="manual-pool" value="@_manualPool" @onchange="change => LoadManual(Text(change))">
+                            @foreach (var id in choices)
+                            {
+                                <option value="@id">@State.MysteryBoxName(id)@(State.ManualEntryFor(id) is null ? "" : $"（{L["mystery.manual"]}）")</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="form-row">
+                        @L["mystery.manualPulls"]
+                        <input id="manual-pulls" type="number" min="1" max="@MysteryBoxAnalyzer.BoxSize" placeholder="@L["mystery.manualPullsAuto"]" @bind="_manualPulls" />
+                    </label>
+                </div>
+                @if (State.GrandPrizes(_manualPool) is null)
+                {
+                    <p class="hint">@L["mystery.manualNoPrizes"]</p>
+                }
+                <ol class="mystery-draws manual">
+                    @for (var index = 0; index < MysteryBoxAnalyzer.BoxSize; index++)
+                    {
+                        var slot = index;
+                        <li class="@ManualClass(_manualDraws[slot])" data-draw="@(slot + 1)">
+                            <span class="draw-no">@(slot + 1)</span>
+                            <select aria-label="@L["mystery.manualDrawLabel", slot + 1]" value="@_manualDraws[slot]" @onchange="change => _manualDraws[slot] = Text(change)">
+                                <option value="">@L["mystery.manualBlank"]</option>
+                                @foreach (var group in ManualOptions(_manualPool))
+                                {
+                                    <optgroup label="@group.Label">
+                                        @foreach (var id in group.Rewards)
+                                        {
+                                            <option value="@id">@(State.RewardName(id) ?? id)</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                        </li>
+                    }
+                </ol>
+                <div class="actions mystery-manual-actions">
+                    <button id="manual-save" class="primary" @onclick="SaveManual">@L["mystery.manualSave"]</button>
+                    @if (State.ManualEntryFor(_manualPool) is not null)
+                    {
+                        <button id="manual-delete" class="link-button" @onclick="DeleteManual">@L["mystery.manualDelete"]</button>
+                    }
+                    @if (_manualMessage is { } message)
+                    {
+                        <span class="hint" role="status" id="manual-message">@message</span>
+                    }
+                </div>
+            }
+        </section>
+    }
 
     @if (_overall.Boxes > 0)
     {
@@ -64,6 +132,11 @@
             <div class="mystery-head">
                 <div class="mystery-name">
                     <h3>@PoolName(pool)</h3>
+                    @if (view.Manual)
+                    {
+                        <span class="mystery-chip" data-role="manual">@L["mystery.manual"]</span>
+                        <button class="link-button" data-action="edit-manual" @onclick="() => OpenManual(pool.Id)">@L["mystery.manualEdit"]</button>
+                    }
                     @if (pool.Id.Length == 0)
                     {
                         <span class="hint">@L["mystery.unnamedHint"]</span>
@@ -129,13 +202,7 @@
                         <p class="hint" data-role="cost">@cost</p>
                     }
                 }
-                <p class="hint">
-                    @L["mystery.grandList", Names(view.Grand)]
-                    @if (view.Minor.Count > 0)
-                    {
-                        <span>　@L["mystery.minorList", Names(view.Minor)]</span>
-                    }
-                </p>
+                <p class="hint">@PrizeLine(view)</p>
                 <details class="mystery-values">
                     <summary>@L["mystery.values"]</summary>
                     <p class="hint">@L["mystery.valuesHint"]</p>
@@ -163,8 +230,15 @@
                     <li class="@DrawClass(draw)" data-draw="@draw.Number">
                         <span class="draw-no">@draw.Number</span>
                         <span class="draw-reward">
-                            <span class="@RankClass(draw.Row)"></span>
-                            <span class="draw-name" title="@draw.Row.RewardId">@State.DisplayName(draw.Row)</span>
+                            @if (draw.Row.RewardId.Length == 0)
+                            {
+                                <span class="draw-name unknown">@L["mystery.manualUnknownDraw"]</span>
+                            }
+                            else
+                            {
+                                <span class="@RankClass(draw.Row)"></span>
+                                <span class="draw-name" title="@draw.Row.RewardId">@State.DisplayName(draw.Row)</span>
+                            }
                             @if (draw.Row.Quantity is { } quantity && quantity > 1)
                             {
                                 <span class="draw-qty">×@quantity.ToString("N0")</span>
@@ -205,9 +279,87 @@
 
     protected override void OnParametersSet()
     {
-        _views = MysteryBoxReports.Build(History?.Rows ?? [], State.MysteryBoxes, State.GrandPrizes, State.MinorPrizes, State.MysteryValue);
+        _views = MysteryBoxReports.Build(History?.Rows ?? [], State.MysteryBoxes, State.GrandPrizes, State.MinorPrizes, State.MysteryValue, State.ManualMysteryBoxes);
         _overall = MysteryBoxReports.Overall(_views);
     }
+
+    private bool _manualOpen;
+    private string _manualPool = "";
+    private int? _manualPulls;
+    private string[] _manualDraws = new string[MysteryBoxAnalyzer.BoxSize];
+    private string? _manualMessage;
+
+    private static string Text(ChangeEventArgs change) => change.Value as string ?? string.Empty;
+
+    private void ToggleManual()
+    {
+        if (_manualOpen)
+        {
+            _manualOpen = false;
+            return;
+        }
+        OpenManual(State.ManualMysteryChoices.FirstOrDefault() ?? "");
+    }
+
+    private void OpenManual(string pool)
+    {
+        _manualOpen = true;
+        LoadManual(pool);
+    }
+
+    /// <summary>Fills the form from the box's saved entry, or empties it for a box not entered yet.</summary>
+    private void LoadManual(string pool)
+    {
+        _manualPool = pool;
+        _manualMessage = null;
+        var saved = State.ManualEntryFor(pool);
+        _manualPulls = saved?.Pulls;
+        _manualDraws = Enumerable.Range(1, MysteryBoxAnalyzer.BoxSize).Select(draw => saved?.Draws.GetValueOrDefault(draw) ?? "").ToArray();
+    }
+
+    private void SaveManual()
+    {
+        var draws = _manualDraws.Select((reward, index) => (Draw: index + 1, Reward: reward))
+            .Where(entry => entry.Reward.Length > 0)
+            .ToDictionary(entry => entry.Draw, entry => entry.Reward);
+        _manualMessage = State.SaveManualMysteryBox(new ManualMysteryBox(_manualPool, _manualPulls, draws)) ?? L["mystery.manualSaved"];
+    }
+
+    private void DeleteManual()
+    {
+        var problem = State.DeleteManualMysteryBox(_manualPool);
+        LoadManual(_manualPool);
+        _manualMessage = problem ?? L["mystery.manualDeleted"];
+    }
+
+    /// <summary>The grand and minor prizes first, as they are what must be filled in, then the rest of the box.</summary>
+    private IEnumerable<(string Label, IReadOnlyList<string> Rewards)> ManualOptions(string pool)
+    {
+        var grand = State.GrandPrizes(pool)?.ToList() ?? [];
+        var minor = State.MinorPrizes(pool)?.ToList() ?? [];
+        var others = (State.MysteryBoxes.Find(pool)?.Prizes.Select(prize => prize.RewardId) ?? [])
+            .Where(id => !grand.Concat(minor).Contains(id, StringComparer.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (grand.Count > 0)
+        {
+            yield return (L["mystery.grandPrize"], grand);
+        }
+        if (minor.Count > 0)
+        {
+            yield return (L["mystery.minorPrize"], minor);
+        }
+        if (others.Count > 0)
+        {
+            yield return (L["mystery.manualOther"], others);
+        }
+    }
+
+    private string ManualClass(string reward) =>
+        reward.Length == 0 ? "mystery-draw empty"
+        : State.GrandPrizes(_manualPool)?.Contains(reward, StringComparer.OrdinalIgnoreCase) == true ? "mystery-draw grand"
+        : State.MinorPrizes(_manualPool)?.Contains(reward, StringComparer.OrdinalIgnoreCase) == true ? "mystery-draw minor"
+        : "mystery-draw";
 
     private void SetValue(string pool, string reward, string? text)
     {
@@ -233,6 +385,10 @@
             ? L["mystery.costGot", box.CostOf(at).ToString("N0"), average]
             : L["mystery.costPending", box.CostOf(view.Pool.Pulls).ToString("N0"), average];
     }
+
+    private string PrizeLine(MysteryBoxReport view) => view.Minor.Count == 0
+        ? L["mystery.grandList", Names(view.Grand)]
+        : L["common.joined", L["mystery.grandList", Names(view.Grand)], L["mystery.minorList", Names(view.Minor)]];
 
     private string Names(IEnumerable<string> rewards) => string.Join("、", rewards.Select(id => State.RewardName(id) ?? id));
 

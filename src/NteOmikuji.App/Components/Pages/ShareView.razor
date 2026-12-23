@@ -182,7 +182,7 @@
 
     private IReadOnlyList<MysteryBoxReport> MysteryReports =>
         MysteryBoxReports.Build(State.Histories.FirstOrDefault(history => history.Pool.Kind == HistoryKind.MysteryBox)?.Rows ?? [],
-            State.MysteryBoxes, State.GrandPrizes, State.MinorPrizes, State.MysteryValue);
+            State.MysteryBoxes, State.GrandPrizes, State.MinorPrizes, State.MysteryValue, State.ManualMysteryBoxes);
 
     private string MysteryName(string id) => id.Length == 0 ? L["mystery.unnamedPool"] : State.MysteryBoxName(id);
 

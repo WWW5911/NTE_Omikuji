@@ -53,6 +53,7 @@ public sealed record ShareMysteryPrize(string Name, bool Grand, int? Draw);
 /// <param name="LastDraw">The grand prize came only on the last draw.</param>
 /// <param name="Marks">Each draw made, in order: 2 for a grand prize, 1 for a minor one, 0 otherwise.</param>
 /// <param name="LuckNote">Why there is no luck tag, when there is none.</param>
+/// <param name="Manual">The box was typed in by hand, so draws left blank are unknown.</param>
 public sealed record ShareMysteryBox(
     string Id,
     string Name,
@@ -65,7 +66,8 @@ public sealed record ShareMysteryBox(
     IReadOnlyList<int> Marks,
     string? FirstDate,
     string? LastDate,
-    string? LuckNote);
+    string? LuckNote,
+    bool Manual = false);
 
 /// <summary>Luck across every Mystery Box drawn from.</summary>
 public sealed record ShareMysteryOverall(ShareLuck? Grand, ShareLuck? Combined, int Boxes, int Pulls);
@@ -148,9 +150,10 @@ public static class ShareCardBuilder
             pool.GrandPrizeOnLastDraw,
             prizes,
             pool.Draws.Select(draw => draw.IsGrandPrize ? 2 : draw.IsMinorPrize ? 1 : 0).ToList(),
-            pool.FirstDate,
-            pool.LastDate,
-            note);
+            string.IsNullOrEmpty(pool.FirstDate) ? null : pool.FirstDate,
+            string.IsNullOrEmpty(pool.LastDate) ? null : pool.LastDate,
+            note,
+            report.Manual);
     }
 
     public static ShareMysteryOverall MysteryOverall(MysteryBoxOverall overall) =>

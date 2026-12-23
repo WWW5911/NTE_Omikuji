@@ -17,7 +17,8 @@ public sealed record MysteryBoxReport(
     bool HasMinorValue,
     double? ExpectedCost,
     MysteryOutcome? MainOutcome = null,
-    MysteryOutcome? CombinedOutcome = null)
+    MysteryOutcome? CombinedOutcome = null,
+    bool Manual = false)
 {
     /// <summary>The draw a prize first came on, or null when it has not come.</summary>
     public int? DrawOf(string rewardId) =>
@@ -47,6 +48,7 @@ public static class MysteryBoxReports
     }
 
     /// <param name="value">What a prize of a pool is worth, given the pool and reward IDs.</param>
+    /// <param name="manual">Boxes typed in by hand. One whose pool was also captured is left out, since the capture is exact.</param>
     /// <returns>
     /// Boxes newest first, in the order they came out. A box the table does not list yet is taken to be
     /// newer than all it does; rows saved before requests named their box come last.
@@ -56,14 +58,22 @@ public static class MysteryBoxReports
         MysteryBoxTable boxes,
         Func<string, IReadOnlyCollection<string>?> grandPrizes,
         Func<string, IReadOnlyCollection<string>?> minorPrizes,
-        Func<string, string, double> value) =>
-        MysteryBoxAnalyzer.Pools(rows, grandPrizes, minorPrizes)
-            .Select((pool, index) => (Pool: pool, Seen: index))
+        Func<string, string, double> value,
+        IReadOnlyList<ManualMysteryBox>? manual = null)
+    {
+        var captured = MysteryBoxAnalyzer.Pools(rows, grandPrizes, minorPrizes);
+        var capturedIds = captured.Select(pool => pool.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var typed = (manual ?? [])
+            .Where(box => box.EffectivePulls > 0 && !capturedIds.Contains(box.Pool))
+            .SelectMany(box => MysteryBoxAnalyzer.Pools(MysteryBoxManual.Rows(box), grandPrizes, minorPrizes));
+        return captured.Select(pool => (Pool: pool, Manual: false)).Concat(typed.Select(pool => (Pool: pool, Manual: true)))
+            .Select((entry, index) => (entry.Pool, entry.Manual, Seen: index))
             .OrderBy(entry => entry.Pool.Id.Length == 0 ? 2 : boxes.OrderOf(entry.Pool.Id) is null ? 0 : 1)
             .ThenByDescending(entry => boxes.OrderOf(entry.Pool.Id) ?? -1)
             .ThenBy(entry => entry.Seen)
-            .Select(entry => Report(entry.Pool, boxes, grandPrizes, minorPrizes, value))
+            .Select(entry => Report(entry.Pool, boxes, grandPrizes, minorPrizes, value) with { Manual = entry.Manual })
             .ToList();
+    }
 
     private static MysteryBoxReport Report(
         MysteryBoxPool pool,

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.Versioning;
 using NteOmikuji.Core;
+using NteOmikuji.Core.Analysis;
 using NteOmikuji.Core.Capture;
 using NteOmikuji.Core.Export;
 using NteOmikuji.Core.Import;
@@ -134,6 +135,9 @@ public sealed class AppState : IDisposable
     public EventTable Events { get; private set; } = EventTable.Empty;
     public IReadOnlyList<ScheduledEvent> Schedule { get; private set; } = [];
     public MysteryBoxTable MysteryBoxes { get; private set; } = MysteryBoxTable.Empty;
+
+    /// <summary>Mystery Boxes this account typed in by hand.</summary>
+    public IReadOnlyList<ManualMysteryBox> ManualMysteryBoxes { get; private set; } = [];
     public IReadOnlyDictionary<string, EventUsage> SeenEvents { get; private set; } = new Dictionary<string, EventUsage>();
 
     /// <summary>Events in the history with no row in events.csv, so nothing marks what is limited on them.</summary>
@@ -439,6 +443,54 @@ public sealed class AppState : IDisposable
     /// <summary>What a Mystery Box is called: its name from the weight table, else its first grand prize, else its ID.</summary>
     public string MysteryBoxName(string poolId) =>
         MysteryBoxes.Find(poolId)?.Name(_settings.DisplayLanguage) ?? EventName(poolId) ?? poolId;
+
+    /// <summary>
+    /// Boxes that can be typed in by hand, newest first: every box the weight table or events.csv knows of,
+    /// except those already captured, which are exact.
+    /// </summary>
+    public IReadOnlyList<string> ManualMysteryChoices
+    {
+        get
+        {
+            var captured = Histories.Where(history => history.Pool.Kind == HistoryKind.MysteryBox).SelectMany(history => history.Rows)
+                .Select(row => row.EventId ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var listed = MysteryBoxes.Pools;
+            var unlisted = Events.Entries.Select(entry => entry.Id).Where(id => MysteryBoxDecoder.IsPoolId(id) && MysteryBoxes.Find(id) is null);
+            return unlisted.Concat(listed).Where(id => !captured.Contains(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+    }
+
+    public ManualMysteryBox? ManualEntryFor(string pool) =>
+        ManualMysteryBoxes.FirstOrDefault(box => box.Pool.Equals(pool, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Saves a hand-entered box, replacing any earlier one for the pool. Returns what is wrong when it cannot be saved.</summary>
+    public string? SaveManualMysteryBox(ManualMysteryBox entry)
+    {
+        if (MysteryBoxManual.Problem(entry, MysteryBoxes.Find(entry.Pool), id => RewardName(id) ?? id) is { } problem)
+        {
+            return problem;
+        }
+        return WriteManual([.. ManualMysteryBoxes.Where(box => !box.Pool.Equals(entry.Pool, StringComparison.OrdinalIgnoreCase)), entry]);
+    }
+
+    public string? DeleteManualMysteryBox(string pool) =>
+        WriteManual(ManualMysteryBoxes.Where(box => !box.Pool.Equals(pool, StringComparison.OrdinalIgnoreCase)).ToList());
+
+    private string? WriteManual(IReadOnlyList<ManualMysteryBox> boxes)
+    {
+        var path = MysteryBoxManual.PathFor(_library.Folder, _account);
+        try
+        {
+            MysteryBoxManual.Save(path, boxes);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return L["mystery.manualWriteFailed", path, exception.Message];
+        }
+        ManualMysteryBoxes = boxes;
+        NotifyChanged();
+        return null;
+    }
 
     /// <summary>A Mystery Box pool's minor prizes, or null when events.csv names none.</summary>
     public IReadOnlyCollection<string>? MinorPrizes(string poolId) =>
@@ -841,7 +893,7 @@ public sealed class AppState : IDisposable
     private void OnMappingFileChanged(object sender, FileSystemEventArgs change)
     {
         // Editors raise several events per save, so wait for them to settle.
-        if (change.Name is MappingStore.RewardsFile or MappingStore.AchievementsFile or MappingStore.EventsFile or MappingStore.ScheduleFile)
+        if (change.Name is MappingStore.RewardsFile or MappingStore.AchievementsFile or MappingStore.EventsFile or MappingStore.ScheduleFile or MappingStore.MysteryBoxesFile)
         {
             _mappingTimer.Change(MappingReloadDelay, Timeout.InfiniteTimeSpan);
         }
@@ -1038,6 +1090,15 @@ public sealed class AppState : IDisposable
             return new PoolHistory(PoolInfo.For(kind), rows, warnings, []);
         }).ToList();
         Achievements = _library.AchievementsOf(_account);
+        try
+        {
+            ManualMysteryBoxes = MysteryBoxManual.Load(MysteryBoxManual.PathFor(_library.Folder, _account));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            ManualMysteryBoxes = [];
+            Log(L["mystery.manualUnreadable", MysteryBoxManual.PathFor(_library.Folder, _account), exception.Message]);
+        }
         SeenRewards = Histories.SelectMany(history => history.Rows).Where(row => row.RewardId.Length > 0)
             .GroupBy(row => row.RewardId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);

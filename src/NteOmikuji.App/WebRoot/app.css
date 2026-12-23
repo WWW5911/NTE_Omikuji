@@ -407,3 +407,10 @@ input[type=checkbox] { min-height: 0; vertical-align: -2px; accent-color: var(--
 .mystery-value-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mystery-value input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
 .mystery-values > button { align-self: flex-start; }
+.mystery-manual h3 { font-size: 15px; font-weight: 650; }
+.mystery-manual-row { display: grid; grid-template-columns: minmax(200px, 320px) minmax(140px, 200px); gap: 12px; }
+.mystery-draws.manual .mystery-draw { min-height: 0; padding: 6px 8px 6px 28px; justify-content: center; }
+.mystery-draws.manual select { width: 100%; min-width: 0; font-size: 13px; padding: 2px 4px; }
+.mystery-draws.manual .mystery-draw.empty select { color: var(--muted); }
+.mystery-manual-actions { display: flex; align-items: center; gap: 12px; }
+.draw-name.unknown { color: var(--muted); font-weight: 400; }
